@@ -24,9 +24,34 @@ class Book
     $stmt->execute([
         'id' => $id
     ]);
-
     $row = $stmt ->fetch(PDO::FETCH_ASSOC);
     return $row === false ? null : $row;
+    }
+    public function create(array $data): int
+    {
+
+    $sql = "
+        INSERT INTO books (
+            isbn,
+            title,
+            author,
+            publication_year,
+            total_copies,
+            available_copies
+        )
+        VALUES (
+            :isbn,
+            :title,
+            :author,
+            :publication_year,
+            :total_copies,
+            :available_copies
+        )";
+
+    $stmt = $this->conn->prepare($sql);
+    $stmt->execute($data);
+    $id = $this->conn->lastInsertId();
+    return (int) $id;
     }
 
 }
