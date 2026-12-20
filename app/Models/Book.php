@@ -17,19 +17,19 @@ class Book
 
     public function find(int $id): ?array
     {
-    $stmt = $this->conn -> prepare(
+    $stmt = $this->conn ->prepare(
             "SELECT * FROM books WHERE id = :id"
     );
 
     $stmt->execute([
         'id' => $id
     ]);
-    $row = $stmt ->fetch(PDO::FETCH_ASSOC);
+    $row = $stmt->fetch(PDO::FETCH_ASSOC);
     return $row === false ? null : $row;
     }
+
     public function create(array $data): int
     {
-
     $sql = "
         INSERT INTO books (
             isbn,
@@ -52,6 +52,35 @@ class Book
     $stmt->execute($data);
     $id = $this->conn->lastInsertId();
     return (int) $id;
+    }
+
+    public function update(int $id, array $data): int
+    {
+    $query = "
+        UPDATE books
+        SET
+            isbn = :isbn,
+            title = :title,
+            author = :author,
+            publication_year = :publication_year,
+            total_copies = :total_copies,
+            available_copies = :available_copies
+        WHERE id = :id;
+    ";
+
+    $stmt = $this->conn-> prepare($query);
+    $stmt->execute([
+        'isbn' => $data['isbn'],
+        'title' => $data['title'],
+        'author' => $data['author'],
+        'publication_year' => $data['publication_year'],
+        'total_copies' => $data['total_copies'],
+        'available_copies' => $data['available_copies'],
+        'id' => $id
+    ]);
+
+    $rowCount = $stmt->rowCount();
+    return $rowCount;
     }
 
 }
