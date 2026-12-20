@@ -1,53 +1,69 @@
 <?php
-declare(strict_types=1);
 
-$message = "Hello from my first PHP project";
+require_once __DIR__ . '/../app/Core/Database.php';
+require_once __DIR__ . '/../app/Models/book.php';
 
-
-
-
-class Database {
-
-    private PDO $conn;
-
-    public function __construct()
-    {
-        $host = getenv('DB_HOST');
-        $port = getenv('DB_PORT');
-        $database = getenv('DB_DATABASE');
-        $username = getenv('DB_USERNAME');
-        $password = getenv("DB_PASSWORD");
-        if(
-            $host===false ||
-            $port === false ||
-            $username === false ||
-            $database ===false ||
-            $password === false
-        ) {
-            throw new RuntimeException('Missin database configuration.');
-        }
-
-        $dsn = "mysql:host=$host;port=$port;dbname=$database;charest=utf8mb4";
-
-        $this-> conn = new PDO($dsn, $username,$password, [
-            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC
-        ]);
-    }
-    public function getConnection(): PDO 
-    {
-        return $this->conn;
-    }
-
-
+$NAMEBUTTON = "ADD";
+$action =  $_GET['action'] ?? "";
+if($action=== "edit") {
+    $NAMEBUTTON = "EDIT";
 }
 
-$database = new Database();
-$pdo =$database->getConnection();
+$id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
 
-echo $pdo -> query('SELECT VERSION()')-> fetchColumn();
+echo $action;
+$pdo  = new Database();
+$conn = $pdo->getConnection();
 
+$book = new Book($conn);
 
+$books = $book->all();
+$findBook =[];
+if($id)  {
+    $findBook = $book->find($id);
+}
+
+ if($action == "delete" && $id >0) {
+        echo 'ggg';
+        $delete = $book->delete($id);   
+        if($update===1) {
+            echo 'delete Is Done ....';
+        } else {
+            echo "Delete Failed ....";
+        }
+    }
+if($_SERVER['REQUEST_METHOD']== 'POST') {
+    $data = filter_input_array(INPUT_POST);
+        if($NAMEBUTTON === "ADD") {
+            if(count($data)<=0) {
+                exit("Form Is Empty ...");
+            } else {
+                $ID  = $book->create(
+                            [
+                                'isbn' => $_POST['isbn'],
+                                'title' => $_POST['title'],
+                                'author' => $_POST['author'],
+                                'publication_year' => $_POST['publication_year'],
+                                'total_copies' =>  (int) $_POST['total_copies'],
+                                'available_copies' =>(int) $_POST['available_copies']
+                            ]
+                );
+                
+                if ($ID>0) {
+                    print_r("new Data Done From ID : $ID");
+                }
+            }
+        }
+
+ 
+    if($action=== "edit") {
+        $update = $book->update($id, $data);
+        if($update===1) {
+            echo 'Edit Is Done ....';
+        }
+    }
+
+}
 
 ?>
 
@@ -55,13 +71,62 @@ echo $pdo -> query('SELECT VERSION()')-> fetchColumn();
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>PHP Learning</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
 </head>
 <body>
+<table border "1" >
+    <tr>
+        <th>id</th>
+        <th>isbn</th>
+        <th>title</th>
+        <th>author</th>
+        <th>total_copies</th>
+        <th>available_copies</th>
+        <th>publication_year</th>
+        <th colspan="2">action</th>
+    <tr>
+    <?php foreach( $books as $book): ?>
+        </tr>
+            <td><?= $book['id']??'' ?></td>
+            <td><?= $book['isbn'] ?></td>
+            <td><?= $book['title'] ?></td>
+            <td><?= $book['author'] ?></td>
+            <td><?= $book['total_copies'] ?></td>
+            <td><?= $book['available_copies'] ?></td>
+            <td><?= $book['publication_year'] ?></td>
+            <td><a href="?action=edit&id=<?= (int) $book['id'] ?>">edit</a></td>
+            <td><a href="?action=delete&id=<?= (int) $book['id'] ?>">delete</a></td>
+        </tr>
+    <?php  endforeach?>
+</table>
 
-    <h1>PHP Learning</h1>
+<div>
+    <form action="" method="POST" id="form">
+        <fieldset>
+            <legend>Edit</legend>
+               
+                <label for="">author</label>
+                <input type="text" name="author" id="" value="<?= $findBook['author']??'' ?>"><br>
+               
+                <label for="">title</label>
+                <input type="text" name="title" id="" value="<?= $findBook['title'] ?? '' ?>"><br>
+                
+                <label for="">total_copies</label>
+                <input type="text" name="total_copies" id="" value="<?= $findBook['total_copies'] ?? '' ?>"><br>
+                
+                <label for="">isbn</label>
+                <input type="text" name="isbn" id="" value="<?= $findBook['isbn'] ?? '' ?>"><br>
+               
+                <label for="">available_copies</label>
+                <input type="text" name="available_copies" id="" value="<?= $findBook['available_copies'] ?? '' ?>"><br>
 
-    <p><?= $message ?></p>
+                <label for="">publication_year</label>
+                <input type="text" name="publication_year" id="" value="<?= $findBook['publication_year'] ?? '' ?>"><br>
+                <input type="submit" name="edit" value="<?= $NAMEBUTTON ?>">
+        </fieldset>
+    </form>
+</div>
 
 </body>
 </html>

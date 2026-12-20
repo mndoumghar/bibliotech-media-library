@@ -2,26 +2,20 @@
 
 declare(strict_types=1);
 
-$host = getenv('DB_HOST');
-$port = getenv('DB_PORT');
-$database = getenv('DB_DATABASE');
-$username = getenv('DB_USERNAME');
-$password = getenv('DB_PASSWORD');
-
-$dsn = "mysql:host=$host;port=$port;dbname=$database;charset=utf8mb4";
+require dirname(__DIR__) . '/app/Core/Database.php';
 
 try {
-    $pdo = new PDO($dsn, $username, $password, [
-        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-    ]);
+    $pdo = App\Core\Database::connect();
 
-    echo "Connected successfully!" . PHP_EOL;
+    $result = $pdo->query(
+        'SELECT DATABASE() AS database_name, VERSION() AS mysql_version'
+    )->fetch();
 
-    $version = $pdo->query('SELECT VERSION()')->fetchColumn();
+    echo "Connection successful!" . PHP_EOL;
+    echo "Database: " . $result['database_name'] . PHP_EOL;
+    echo "MySQL: " . $result['mysql_version'] . PHP_EOL;
 
-    echo "MySQL version: " . $version . PHP_EOL;
-
-} catch (PDOException $e) {
-    echo "Connection failed: " . $e->getMessage() . PHP_EOL;
+} catch (Throwable $e) {
+    fwrite(STDERR, "Error: " . $e->getMessage() . PHP_EOL);
     exit(1);
 }

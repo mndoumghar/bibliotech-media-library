@@ -8,7 +8,6 @@ class Book
     public function __construct(PDO $conn) {
         $this->conn = $conn;
     }
-
     public function all(): array {
         $stmt  = $this->conn->query("SELECT * FROM books;");
         $rows = $stmt ->fetchAll(PDO::FETCH_ASSOC);
