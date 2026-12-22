@@ -1,0 +1,20 @@
+CREATE TABLE authors (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL
+);
+
+CREATE TABLE books (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    isbn VARCHAR(20) NOT NULL UNIQUE,
+    title VARCHAR(150) NOT NULL,
+    author_id INT UNSIGNED NOT NULL,
+    publication_year SMALLINT UNSIGNED,
+    total_copies INT UNSIGNED NOT NULL DEFAULT 1,
+    available_copies INT UNSIGNED NOT NULL DEFAULT 1,
+
+    CONSTRAINT fk_books_author
+        FOREIGN KEY (author_id)
+        REFERENCES authors(id)
+        ON DELETE RESTRICT
+        ON UPDATE CASCADE
+);
