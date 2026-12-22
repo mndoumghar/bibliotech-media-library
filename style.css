@@ -1,13 +1,13 @@
 
 :root {
-    --primary: #4569e8;
-    --primary-light: #edf1ff;
-    --background: #f5f7fb;
+    --primary: #000000;
+    --primary-light: #e5e7eb;
+    --background: #f3f4f6;
     --surface: #ffffff;
-    --text: #202b45;
-    --muted: #8791a5;
-    --border: #e9edf4;
-    --sidebar: #19243b;
+    --text: #050505;
+    --muted: #292929;
+    --border: #cbd0d8;
+    --sidebar: #111827;
 }
 
 * {
@@ -35,7 +35,6 @@ a {
     min-height: 100vh;
 }
 
-/* Sidebar */
 
 .sidebar {
     width: 245px;
@@ -115,7 +114,6 @@ a {
     color: #8290a9;
 }
 
-/* Main */
 
 .main {
     margin-left: 245px;
@@ -166,7 +164,6 @@ h1 {
     margin-right: 7px;
 }
 
-/* Statistics */
 
 .stats {
     display: grid;
@@ -313,7 +310,6 @@ h1 {
     background: #3455cc;
 }
 
-/* Tables */
 
 .table-card {
     overflow: hidden;
@@ -355,7 +351,6 @@ td {
     color: var(--muted);
 }
 
-/* Footer */
 
 footer {
     text-align: center;
@@ -365,7 +360,7 @@ footer {
     border-top: 1px solid var(--border);
 }
 
-/* Responsive */
+
 
 @media (max-width: 950px) {
     .sidebar {
@@ -408,6 +403,344 @@ footer {
         flex-direction: column;
     }
 
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+}
+/* Better readability */
+
+body {
+    color: #050505;
+    font-size: 16px;
+    line-height: 1.6;
+    font-weight: 500;
+}
+
+/* Headings */
+
+h1 {
+    font-size: 32px;
+    font-weight: 800;
+    color: #000000;
+}
+
+.section-heading h2 {
+    font-size: 23px;
+    font-weight: 800;
+    color: #000000;
+}
+
+.card h3 {
+    font-size: 18px;
+    font-weight: 800;
+}
+
+/* Text */
+
+.subtitle,
+.section-heading p {
+    color: #292929;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.eyebrow,
+.menu-label {
+    font-weight: 800;
+}
+
+/* Sidebar */
+
+.nav-link {
+    color: #f3f4f6;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.menu-label {
+    color: #ffffff;
+}
+
+/* Statistics */
+
+.stat-card p {
+    color: #292929;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.stat-card h2 {
+    font-size: 32px;
+    font-weight: 800;
+    color: #000000;
+}
+
+.stat-card small {
+    color: #292929;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+/* Forms */
+
+.form-group label {
+    font-size: 15px;
+    font-weight: 800;
+    color: #000000;
+}
+
+.form-group input,
+.form-group select {
+    font-size: 15px;
+    font-weight: 600;
+    color: #000000;
+    border-color: #aeb5bf;
+}
+
+.btn-primary {
+    font-size: 15px;
+    font-weight: 800;
+    background: #000000;
+}
+
+/* Tables */
+
+th {
+    color: #000000;
+    font-size: 13px;
+    font-weight: 800;
+}
+
+td {
+    color: #111111;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.empty {
+    color: #292929;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+/* Footer */
+
+footer {
+    color: #292929;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.btn-action {
+    border: none;
+    padding: 8px 13px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.btn-edit {
+    background: #e5e7eb;
+    color: #000;
+}
+
+.btn-delete {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.btn-edit:hover {
+    background: #d1d5db;
+}
+
+.btn-delete:hover {
+    background: #fecaca;
+}
+
+/* Edit Author Modal */
+
+.modal {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    padding: 20px;
+    background: rgba(0, 0, 0, 0.75);
+}
+
+/* Keep modal hidden until opened */
+
+.modal[hidden] {
+    display: none;
+}
+
+/* Modal Content */
+
+.modal-content {
+    width: 100%;
+    max-width: 480px;
+
+    padding: 30px;
+    background: #ffffff;
+
+    border-radius: 12px;
+    border: 1px solid #d1d5db;
+
+    box-shadow: 0 15px 50px rgba(0, 0, 0, 0.25);
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    margin-bottom: 15px;
+}
+
+.modal-header h2 {
+    color: #000000;
+    font-size: 25px;
+    font-weight: 800;
+}
+
+.modal-header button {
+    border: none;
+    background: transparent;
+
+    color: #000000;
+    font-size: 24px;
+    font-weight: bold;
+
+    cursor: pointer;
+}
+
+.modal-content > p {
+    color: #292929;
+    font-size: 15px;
+    margin-bottom: 25px;
+}
+
+.modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+
+    margin-top: 25px;
+}
+
+#cancelEditModal {
+    padding: 12px 18px;
+    border: 1px solid #999999;
+    border-radius: 7px;
+
+    background: #ffffff;
+    color: #000000;
+
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+#cancelEditModal:hover {
+    background: #eeeeee;
+}
+
+.modal-actions .btn-primary {
+    background: #000000;
+}
+
+.modal-actions .btn-primary:hover {
+    background: #333333;
+}
+
+
+.btn-delete-confirm {
+    background: #dc2626;
+    color: white;
+    border: none;
+    padding: 12px 18px;
+    border-radius: 7px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.btn-delete-confirm:hover {
+    background: #991b1b;
+}
+
+
+/* Books form layout */
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.form-grid .form-group {
+    min-width: 0;
+}
+
+/* Make sure hidden modals stay hidden */
+.modal[hidden] {
+    display: none !important;
+}
+
+/* Modal layout — add only if not already defined */
+.modal {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(0, 0, 0, 0.55);
+}
+
+.modal-content {
+    width: min(600px, 100%);
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 24px;
+    background: #fff;
+    border-radius: 12px;
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 20px;
+}
+
+.btn-delete-confirm {
+    padding: 10px 16px;
+    border: none;
+    border-radius: 6px;
+    color: white;
+    background: #dc2626;
+    cursor: pointer;
+}
+
+@media (max-width: 650px) {
     .form-grid {
         grid-template-columns: 1fr;
     }
