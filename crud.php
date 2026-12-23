@@ -120,9 +120,3 @@ function insertBook(
 }
 
 
-
-
-
-
-
-
