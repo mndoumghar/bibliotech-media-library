@@ -98,3 +98,18 @@ CREATE TABLE IF NOT EXISTS loans (
     INDEX idx_loans_book_date (book_id, loan_date),
     INDEX idx_loans_due_date (expected_return_date, actual_return_date)
 ) ENGINE = InnoDB;
+
+
+CREATE TABLE IF NOT EXISTS users (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    full_name VARCHAR(150) NOT NULL,
+    email VARCHAR(254) NOT NULL,
+    password_hash VARCHAR(255) NOT NULL,
+    role VARCHAR(20) NOT NULL DEFAULT 'librarian',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT uq_users_email UNIQUE (email),
+
+    CONSTRAINT chk_users_role
+        CHECK (role IN ('librarian', 'manager'))
+) ENGINE = InnoDB;
