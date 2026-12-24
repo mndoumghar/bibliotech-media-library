@@ -1,9 +1,4 @@
-/*
- * BiblioTech static UI preview
- * Volt-inspired theme layer, based on the color system and layout patterns
- * in the official Volt Bootstrap 5 source supplied with this project.
- * The PHP application and its stylesheets are intentionally not included here.
- */
+
 :root {
   --volt-white: #fff;
   --volt-gray-50: #f9fafb;
