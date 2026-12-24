@@ -20,5 +20,11 @@ function loadClass(string $class): void
 // php Autoloading mechanism
 spl_autoload_register('loadClass');
 
+$config = require __DIR__ . '/config/database.php';
+
+$database = new App\Core\Database($config);
+
+return $database->getConnection();
+
 
 ?>
