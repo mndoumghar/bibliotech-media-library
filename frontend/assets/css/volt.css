@@ -155,3 +155,75 @@ svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width:
 @media (max-width: 991.98px) { .sidebar { transform: translateX(-100%); box-shadow: 12px 0 35px rgba(17,24,39,.12); }.sidebar.is-open { transform: translateX(0); }.content { margin-left: 0; }.sidebar-backdrop.show { position: fixed; inset: 0; z-index: 1025; display: block; background: rgba(17,24,39,.42); }.topbar { height: 64px; }.topbar-user div:nth-child(2), .topbar-user .chevron { display: none; } }
 @media (max-width: 767.98px) { .topbar { padding: 0 16px; }.topbar-right { gap: 12px; }.topbar-user { padding-left: 12px; }.preview-pill { font-size: 9px; }.page-container { padding: 20px 16px 0; }.page-heading { align-items: flex-start; flex-direction: column; }.heading-actions { width: 100%; justify-content: flex-start; }.date-chip { display: none; }.table-toolbar { align-items: flex-start; flex-direction: column; }.toolbar-controls { width: 100%; }.search-box { width: 100%; flex: 1; }.category-summary { grid-template-columns: 1fr; }.loan-summary-row { grid-template-columns: 1fr; }.page-footer { align-items: flex-start; flex-direction: column; } }
 @media (max-width: 480px) { .breadcrumb-line span:first-child, .breadcrumb-separator { display: none; }.preview-alert { align-items: flex-start; font-size: 10px; }.topbar-icon { display: none; }.toolbar-controls { flex-wrap: wrap; }.filter-button { flex: 0 0 auto; }.table-foot { align-items: flex-start; flex-direction: column; gap: 4px; }.popular-categories { grid-template-columns: 1fr; } }
+
+/* Typography refinement */
+body {
+  font-size: 15px;
+}
+
+.sidebar-caption,
+.table-person small,
+.table-muted,
+.collection-total span,
+.legend-list div,
+.legend-list strong {
+  font-size: 11px;
+}
+
+.sidebar-nav .nav-link {
+  font-size: 14px;
+}
+
+.account-copy strong,
+.topbar-user strong {
+  font-size: 12px;
+}
+
+.account-copy span,
+.sidebar-bottom-note,
+.breadcrumb-line,
+.page-heading p {
+  font-size: 13px;
+}
+
+.preview-alert,
+.volt-table,
+.stat-label {
+  font-size: 12px;
+}
+
+.btn-volt,
+.search-box input,
+.filter-button,
+.date-chip {
+  font-size: 12px;
+}
+
+.volt-table thead th {
+  font-size: 10px;
+}
+
+.table-person strong,
+.category-name strong {
+  font-size: 11px;
+}
+
+.status-badge,
+.category-tag,
+.return-button {
+  font-size: 10px;
+}
+
+.panel-header p,
+.table-toolbar p,
+.text-link,
+.stat-foot,
+.table-foot {
+  font-size: 11px;
+}
+
+.volt-modal .form-label,
+.volt-modal .form-control,
+.volt-modal .form-select {
+  font-size: 12px;
+}
