@@ -36,6 +36,52 @@ function deleteAuthor(PDO $pdo, int $id): int
     return $stmt->rowCount();
 }
 
+
+/*
+ * Legacy book functions kept for the existing index.php until its migration.
+ */
+function getBooksList(PDO $pdo): array
+{
+    $stmt = $pdo->prepare(
+        'SELECT b.id, b.isbn, b.title, b.author_id,
+                a.name AS author_name, b.publication_year,
+                b.total_copies, b.available_copies
+         FROM books b
+         INNER JOIN authors a ON a.id = b.author_id
+         ORDER BY b.id DESC'
+    );
+    $stmt->execute();
+
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
+
+function insertBook(
+    PDO $pdo,
+    string $isbn,
+    string $title,
+    int $authorId,
+    ?int $year,
+    int $totalCopies,
+    int $availableCopies
+): int {
+    $stmt = $pdo->prepare(
+        'INSERT INTO books
+            (isbn, title, author_id, publication_year, total_copies, available_copies)
+         VALUES
+            (:isbn, :title, :author_id, :year, :total_copies, :available_copies)'
+    );
+    $stmt->execute([
+        'isbn' => $isbn,
+        'title' => $title,
+        'author_id' => $authorId,
+        'year' => $year,
+        'total_copies' => $totalCopies,
+        'available_copies' => $availableCopies
+    ]);
+
+    return (int) $pdo->lastInsertId();
+}
+
 /*
  * Shared helper for the books/categories many-to-many relationship.
  */
