@@ -14,7 +14,16 @@ export class LibraryStore {
       throw new TypeError('Books must be an array.');
     }
 
-    this.data.books = books;
+    this.data.books = books.map((book) => ({
+      ...book,
+      id: Number(book.id),
+      categoryId: book.categoryId === null || book.categoryId === undefined
+        ? null
+        : Number(book.categoryId),
+      copies: Number(book.copies),
+      borrowed: Number(book.borrowed || 0),
+      available: Number(book.available)
+    }));
   }
 
   get members() {
@@ -23,6 +32,22 @@ export class LibraryStore {
 
   get categories() {
     return this.data.categories;
+  }
+
+  setCategories(categories) {
+    if (!Array.isArray(categories)) {
+      throw new TypeError('Categories must be an array.');
+    }
+
+    const colors = ['purple', 'blue', 'green', 'orange'];
+
+    this.data.categories = categories.map((category, index) => ({
+      ...category,
+      id: Number(category.id),
+      label: String(category.label),
+      description: String(category.description || ''),
+      color: category.color || colors[index % colors.length]
+    }));
   }
 
   get loans() {
@@ -98,37 +123,6 @@ export class LibraryStore {
     return this.books.filter((book) => book.available > 0);
   }
 
-  addBook(details) {
-    if (this.books.some((book) => book.isbn === details.isbn)) {
-      return { success: false, message: 'That ISBN already exists in this preview.' };
-    }
-
-    if (
-      !details.title ||
-      !details.author ||
-      !details.isbn ||
-      details.copies < 1 ||
-      details.available < 0 ||
-      details.available > details.copies
-    ) {
-      return { success: false, message: 'Check the book information and copy counts.' };
-    }
-
-    const category = this.getCategory(details.categoryId);
-    this.books.unshift({
-      id: Date.now(),
-      title: details.title,
-      author: details.author,
-      isbn: details.isbn,
-      year: details.year,
-      category: category?.label || 'Uncategorized',
-      copies: details.copies,
-      available: details.available
-    });
-
-    return { success: true, message: 'Book added to the temporary preview.' };
-  }
-
   addMember(details) {
     if (!details.first || !details.last || !details.email) {
       return { success: false, message: 'Complete the required member fields.' };
@@ -189,7 +183,7 @@ export class LibraryStore {
       };
     }
 
-    const dueDateObject = new Date(`${details.dueDate}T12:00:00`);
+    const dueDateObject = new Date(details.dueDate + 'T12:00:00');
     if (Number.isNaN(dueDateObject.getTime())) {
       return { success: false, message: 'Choose a valid due date.' };
     }
@@ -225,7 +219,6 @@ export class LibraryStore {
 
   removeRecord(kind, id) {
     const collections = {
-      book: this.books,
       member: this.members,
       category: this.categories
     };
@@ -237,16 +230,6 @@ export class LibraryStore {
 
     const item = collection.find((entry) => entry.id === Number(id));
     if (!item) return { success: false, message: 'This item no longer exists.' };
-
-    if (
-      kind === 'book' &&
-      this.loans.some((loan) => loan.bookId === item.id && loan.status !== 'Returned')
-    ) {
-      return {
-        success: false,
-        message: 'This book has an active loan and cannot be removed in the preview.'
-      };
-    }
 
     if (
       kind === 'member' &&
