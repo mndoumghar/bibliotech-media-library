@@ -1,35 +1,44 @@
 import { Router } from './Router.js';
-import { createMockData } from '../data/mockData.js';
 import { LibraryStore } from '../store/LibraryStore.js';
 import { Toast } from '../common/components/Toast.js';
 import { ModalManager } from '../common/components/ModalManager.js';
 import { Sidebar } from '../common/components/Sidebar.js';
 import { $, $$, byId } from '../common/utils/dom.js';
+
 import { DashboardPage } from '../pages/DashboardPage.js';
 import { BooksPage } from '../pages/BooksPage.js';
 import { MembersPage } from '../pages/MembersPage.js';
 import { CategoriesPage } from '../pages/CategoriesPage.js';
 import { LoansPage } from '../pages/LoansPage.js';
+
 import { FormController } from '../controllers/FormController.js';
 import { SearchController } from '../controllers/SearchController.js';
 import { TableActionController } from '../controllers/TableActionController.js';
-import { BookService } from '../services/BookService.js';
+
+import { LibraryService } from '../services/LibraryService.js';
 
 export class Application {
   constructor() {
+    this.libraryService = new LibraryService();
 
-    this.bookService = new BookService();
-    this.store = new LibraryStore(createMockData());
+    this.store = new LibraryStore({
+      books: [],
+      members: [],
+      categories: [],
+      loans: []
+    });
+
     this.toast = new Toast();
     this.modalManager = new ModalManager();
     this.sidebar = new Sidebar();
+
     this.pages = {
       dashboard: new DashboardPage(this.store),
       books: new BooksPage(this.store),
       members: new MembersPage(this.store),
       categories: new CategoriesPage(this.store),
       loans: new LoansPage(this.store)
-    }
+    };
 
     this.router = new Router({
       routes: Object.keys(this.pages),
@@ -52,15 +61,17 @@ export class Application {
       onChange: () => this.renderAll()
     });
   }
-  async loadBooks() {
 
+  async loadLibrary() {
     try {
-      const books = await this.bookService.getAll();
-      this.store.setBooks(books);
+      const data = await this.libraryService.getAll();
+
+      this.store.setLibraryData(data);
       this.renderAll();
+
     } catch (error) {
-      console.error('failied to load books: ', error);
-      this.toast.show('unable to load books from the server');
+      console.error('Failed to load library data:', error);
+      this.toast.show('Unable to load library data from the server.');
     }
   }
 
@@ -73,8 +84,9 @@ export class Application {
     this.bindNavigation();
     this.bindModalButtons();
     this.bindStaticActions();
+
     this.router.start();
-    this.loadBooks();
+    this.loadLibrary();
   }
 
   renderAll() {
@@ -84,17 +96,26 @@ export class Application {
 
   showPage(pageName) {
     $$('.page-view').forEach((view) => {
-      view.classList.toggle('active', view.dataset.page === pageName);
+      view.classList.toggle(
+        'active',
+        view.dataset.page === pageName
+      );
     });
 
     $$('.sidebar-nav [data-page-link]').forEach((link) => {
-      link.classList.toggle('active', link.dataset.pageLink === pageName);
+      link.classList.toggle(
+        'active',
+        link.dataset.pageLink === pageName
+      );
     });
 
     const label = pageName.charAt(0).toUpperCase() + pageName.slice(1);
     const breadcrumb = byId('breadcrumbCurrent');
 
-    if (breadcrumb) breadcrumb.textContent = label;
+    if (breadcrumb) {
+      breadcrumb.textContent = label;
+    }
+
     document.title = `BiblioTech · ${label}`;
 
     this.sidebar.close();
@@ -104,6 +125,7 @@ export class Application {
   bindNavigation() {
     document.addEventListener('click', (event) => {
       const link = event.target.closest('[data-page-link]');
+
       if (!link) return;
 
       event.preventDefault();
@@ -118,8 +140,12 @@ export class Application {
 
         if (modalId === 'loanModal') {
           this.forms.fillLoanOptions();
+
           const dueDate = byId('loanDue');
-          if (dueDate) dueDate.min = new Date().toISOString().slice(0, 10);
+
+          if (dueDate) {
+            dueDate.min = new Date().toISOString().slice(0, 10);
+          }
         }
 
         this.modalManager.open(modalId);

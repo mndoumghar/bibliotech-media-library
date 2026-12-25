@@ -6,6 +6,13 @@ export class LibraryStore {
   }
 
 
+  setLibraryData(data) {
+    this.data.books = data.books;
+    this.data.members = data.members;
+    this.data.categories = data.categories;
+    this.data.loans = data.loans;
+  }
+
   setBooks(books) {
     this.data.books = books;
   }
@@ -83,6 +90,12 @@ export class LibraryStore {
   }
 
   getCategoryBookCount(label) {
+    const category = this.getCategoryByLabel(label);
+
+    if (category?.bookCount !== undefined) {
+      return Number(category.bookCount);
+    }
+
     return this.books.filter((book) => book.category === label).length;
   }
 
