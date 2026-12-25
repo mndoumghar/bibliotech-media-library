@@ -9,6 +9,14 @@ export class LibraryStore {
     return this.data.books;
   }
 
+  setBooks(books) {
+    if (!Array.isArray(books)) {
+      throw new TypeError('Books must be an array.');
+    }
+
+    this.data.books = books;
+  }
+
   get members() {
     return this.data.members;
   }
