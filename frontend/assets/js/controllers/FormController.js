@@ -37,7 +37,9 @@ export class FormController {
     const select = byId('bookCategory');
     if (!select) return;
 
-    const options = this.store.categories.map((category) => (
+    const options = this.store.categories
+      .filter((category) => category.persisted !== false)
+      .map((category) => (
       '<option value="' + category.id + '">' + escapeHtml(category.label) + '</option>'
     ));
 
