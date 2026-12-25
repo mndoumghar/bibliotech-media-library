@@ -5,20 +5,65 @@ export class LibraryStore {
     this.data = data;
   }
 
-
   setLibraryData(data) {
-    this.data.books = data.books;
-    this.data.members = data.members;
-    this.data.categories = data.categories;
-    this.data.loans = data.loans;
+    const collections = ['books', 'members', 'categories', 'loans'];
+
+    if (
+      !data ||
+      typeof data !== 'object' ||
+      collections.some((collection) => !Array.isArray(data[collection]))
+    ) {
+      throw new TypeError(
+        'Library data must contain books, members, categories and loans arrays.'
+      );
+    }
+
+    this.setBooks(data.books);
+    this.setCategories(data.categories);
+
+    this.data.members = data.members.map((member) => ({
+      ...member,
+      id: Number(member.id),
+      first: String(member.first ?? ''),
+      last: String(member.last ?? ''),
+      email: String(member.email ?? ''),
+      phone: member.phone ?? '',
+      registered: String(member.registered ?? ''),
+      status: String(member.status ?? 'Active')
+    }));
+
+    this.data.loans = data.loans.map((loan) => ({
+      ...loan,
+      id: Number(loan.id),
+      memberId: Number(loan.memberId),
+      bookId: Number(loan.bookId),
+      loanDate: String(loan.loanDate ?? ''),
+      dueDate: String(loan.dueDate ?? ''),
+      returned: String(loan.returned ?? '—'),
+      status: String(loan.status ?? 'Active')
+    }));
   }
 
-  setBooks(books) {
-    this.data.books = books;
-  }
 
   get books() {
     return this.data.books;
+  }
+
+  setBooks(books) {
+    if (!Array.isArray(books)) {
+      throw new TypeError('Books must be an array.');
+    }
+
+    this.data.books = books.map((book) => ({
+      ...book,
+      id: Number(book.id),
+      categoryId: book.categoryId === null || book.categoryId === undefined
+        ? null
+        : Number(book.categoryId),
+      copies: Number(book.copies),
+      borrowed: Number(book.borrowed || 0),
+      available: Number(book.available)
+    }));
   }
 
   get members() {
@@ -27,6 +72,23 @@ export class LibraryStore {
 
   get categories() {
     return this.data.categories;
+  }
+
+  setCategories(categories) {
+    if (!Array.isArray(categories)) {
+      throw new TypeError('Categories must be an array.');
+    }
+
+    const colors = ['purple', 'blue', 'green', 'orange'];
+
+    this.data.categories = categories.map((category, index) => ({
+      ...category,
+      id: Number(category.id),
+      label: String(category.label),
+      description: String(category.description || ''),
+      color: category.color || colors[index % colors.length],
+      persisted: true
+    }));
   }
 
   get loans() {
@@ -54,32 +116,17 @@ export class LibraryStore {
   }
 
   getCollectionStats() {
-    const totalCopies = this.books.reduce(
-      (total, book) => total + Number(book.copies),
-      0
-    );
-
-    const availableCopies = this.books.reduce(
-      (total, book) => total + Number(book.available),
-      0
-    );
-
-    const onLoanCopies = this.books.reduce(
-      (total, book) => total + Number(book.borrowed ?? 0),
-      0
-    );
+    const totalCopies = this.books.reduce((total, book) => total + book.copies, 0);
+    const availableCopies = this.books.reduce((total, book) => total + book.available, 0);
+    const onLoanCopies = this.books.reduce((total, book) => total + book.borrowed, 0);
 
     return {
       totalCopies,
       availableCopies,
       onLoanCopies,
-      unavailableCopies: Math.max(
-        0,
-        totalCopies - availableCopies - onLoanCopies
-      )
+      unavailableCopies: Math.max(0, totalCopies - availableCopies - onLoanCopies)
     };
   }
-
 
   getLoanStats() {
     return {
@@ -119,37 +166,6 @@ export class LibraryStore {
 
   getAvailableBooks() {
     return this.books.filter((book) => book.available > 0);
-  }
-
-  addBook(details) {
-    if (this.books.some((book) => book.isbn === details.isbn)) {
-      return { success: false, message: 'That ISBN already exists in this preview.' };
-    }
-
-    if (
-      !details.title ||
-      !details.author ||
-      !details.isbn ||
-      details.copies < 1 ||
-      details.available < 0 ||
-      details.available > details.copies
-    ) {
-      return { success: false, message: 'Check the book information and copy counts.' };
-    }
-
-    const category = this.getCategory(details.categoryId);
-    this.books.unshift({
-      id: Date.now(),
-      title: details.title,
-      author: details.author,
-      isbn: details.isbn,
-      year: details.year,
-      category: category?.label || 'Uncategorized',
-      copies: details.copies,
-      available: details.available
-    });
-
-    return { success: true, message: 'Book added to the temporary preview.' };
   }
 
   addMember(details) {
@@ -195,7 +211,8 @@ export class LibraryStore {
       id: Date.now(),
       label: details.label,
       description: details.description,
-      color: 'blue'
+      color: 'blue',
+      persisted: false
     });
 
     return { success: true, message: 'Category added to the temporary preview.' };
@@ -212,7 +229,7 @@ export class LibraryStore {
       };
     }
 
-    const dueDateObject = new Date(`${details.dueDate}T12:00:00`);
+    const dueDateObject = new Date(details.dueDate + 'T12:00:00');
     if (Number.isNaN(dueDateObject.getTime())) {
       return { success: false, message: 'Choose a valid due date.' };
     }
@@ -248,7 +265,6 @@ export class LibraryStore {
 
   removeRecord(kind, id) {
     const collections = {
-      book: this.books,
       member: this.members,
       category: this.categories
     };
@@ -260,16 +276,6 @@ export class LibraryStore {
 
     const item = collection.find((entry) => entry.id === Number(id));
     if (!item) return { success: false, message: 'This item no longer exists.' };
-
-    if (
-      kind === 'book' &&
-      this.loans.some((loan) => loan.bookId === item.id && loan.status !== 'Returned')
-    ) {
-      return {
-        success: false,
-        message: 'This book has an active loan and cannot be removed in the preview.'
-      };
-    }
 
     if (
       kind === 'member' &&
@@ -294,7 +300,4 @@ export class LibraryStore {
     collection.splice(collection.indexOf(item), 1);
     return { success: true, message: 'Item removed from the temporary preview.' };
   }
-
 }
-
-

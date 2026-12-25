@@ -11,9 +11,13 @@ export class BooksPage extends BasePage {
         .includes(normalizedQuery)
     ));
 
+    const emptyMessage = normalizedQuery
+      ? 'No books match your search.'
+      : 'No books have been added yet.';
+
     const markup = rows.length
       ? rows.map((book) => this.renderRow(book)).join('')
-      : '<tr><td colspan="8" class="empty-row">No books match your search.</td></tr>';
+      : `<tr><td colspan="8" class="empty-row">${emptyMessage}</td></tr>`;
 
     const body = byId('booksTableBody');
     if (body) body.innerHTML = markup;

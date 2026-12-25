@@ -1,8 +1,18 @@
 export class TableActionController {
-  constructor({ store, toast, onChange }) {
+  constructor({
+    store,
+    bookService,
+    toast,
+    onChange,
+    onBooksChanged,
+    onEditBook
+  }) {
     this.store = store;
+    this.bookService = bookService;
     this.toast = toast;
     this.onChange = onChange;
+    this.onBooksChanged = onBooksChanged;
+    this.onEditBook = onEditBook;
   }
 
   bind() {
@@ -24,24 +34,44 @@ export class TableActionController {
     }
 
     if (action === 'delete') {
-      this.handleDelete(kind, id);
+      void this.handleDelete(kind, id);
       return;
     }
 
     if (action === 'edit') {
-      this.toast.show('Editing is not wired in this static preview yet.');
+      if (kind === 'book') {
+        this.onEditBook(id);
+      } else {
+        this.toast.show('Editing this record is not available yet.');
+      }
     }
   }
 
-  handleDelete(kind, id) {
+  async handleDelete(kind, id) {
     const item = this.getItem(kind, id);
     if (!item) return;
 
     const name = item.title
       || item.label
-      || `${item.first || ''} ${item.last || ''}`.trim();
+      || (item.first || '') + ' ' + (item.last || '');
 
-    if (!window.confirm(`Remove ${name} from this temporary preview?`)) return;
+    if (kind === 'book') {
+      if (!window.confirm('Delete "' + name + '" from the database? This cannot be undone.')) {
+        return;
+      }
+
+      try {
+        await this.bookService.delete(id);
+        await this.onBooksChanged();
+        this.toast.show('Book deleted from the database.');
+      } catch (error) {
+        this.toast.show(error.message || 'Could not delete this book.');
+      }
+
+      return;
+    }
+
+    if (!window.confirm('Remove ' + name + ' from this temporary preview?')) return;
 
     const result = this.store.removeRecord(kind, id);
     this.toast.show(result.message);

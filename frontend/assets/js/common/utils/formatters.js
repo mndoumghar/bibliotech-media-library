@@ -45,11 +45,13 @@ export function personCell(member) {
 }
 
 export function actionButtons(kind, id) {
+  const deleteLabel = kind === 'book' ? 'Delete from database' : 'Remove from preview';
+
   return `<div class="table-actions">
     <button class="table-action" type="button" data-action="edit" data-kind="${kind}" data-id="${id}" title="Edit" aria-label="Edit">
       <svg viewBox="0 0 24 24"><path d="m14 5 5 5M4 20l4.2-.8L19 8.4a2.1 2.1 0 0 0-3-3L5.2 16.2z"></path></svg>
     </button>
-    <button class="table-action danger" type="button" data-action="delete" data-kind="${kind}" data-id="${id}" title="Remove from preview" aria-label="Remove">
+    <button class="table-action danger" type="button" data-action="delete" data-kind="${kind}" data-id="${id}" title="${deleteLabel}" aria-label="${deleteLabel}">
       <svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 14h10l1-14M9 7V4h6v3"></path></svg>
     </button>
   </div>`;

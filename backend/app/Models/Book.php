@@ -12,7 +12,10 @@ final class Book
         private string $isbn,
         private ?int $publicationYear,
         private int $numberOfCopies,
-        private ?int $id = null
+        private ?int $id = null,
+        private ?int $categoryId = null,
+        private string $category = 'Uncategorized',
+        private int $borrowedCount = 0
     ) {}
 
     public function getId(): ?int
@@ -43,5 +46,25 @@ final class Book
     public function getNumberOfCopies(): int
     {
         return $this->numberOfCopies;
+    }
+
+    public function getCategoryId(): ?int
+    {
+        return $this->categoryId;
+    }
+
+    public function getCategory(): string
+    {
+        return $this->category;
+    }
+
+    public function getBorrowedCount(): int
+    {
+        return $this->borrowedCount;
+    }
+
+    public function getAvailableCopies(): int
+    {
+        return max(0, $this->numberOfCopies - $this->borrowedCount);
     }
 }
