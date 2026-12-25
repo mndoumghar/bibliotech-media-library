@@ -1,6 +1,7 @@
 import { Router } from './Router.js';
 import { createMockData } from '../data/mockData.js';
 import { LibraryStore } from '../store/LibraryStore.js';
+import { BookService } from '../services/BookService.js';
 import { Toast } from '../common/components/Toast.js';
 import { ModalManager } from '../common/components/ModalManager.js';
 import { Sidebar } from '../common/components/Sidebar.js';
@@ -17,6 +18,7 @@ import { TableActionController } from '../controllers/TableActionController.js';
 export class Application {
   constructor() {
     this.store = new LibraryStore(createMockData());
+    this.bookService = new BookService();
     this.toast = new Toast();
     this.modalManager = new ModalManager();
     this.sidebar = new Sidebar();
@@ -51,8 +53,10 @@ export class Application {
     });
   }
 
-  start() {
+  async start() {
+    this.store.setBooks([]);
     this.renderAll();
+
     this.forms.bind();
     this.search.bind();
     this.tableActions.bind();
@@ -61,6 +65,24 @@ export class Application {
     this.bindModalButtons();
     this.bindStaticActions();
     this.router.start();
+
+    try {
+      const books = await this.bookService.getAll();
+      this.store.setBooks(books);
+
+      const sourceLabel = byId('booksSourceLabel');
+      if (sourceLabel) sourceLabel.textContent = 'Live data from MySQL';
+    } catch (error) {
+      this.store.setBooks([]);
+      console.error('Failed to load books from the API:', error);
+
+      const sourceLabel = byId('booksSourceLabel');
+      if (sourceLabel) sourceLabel.textContent = 'Database connection unavailable';
+
+      this.toast.show('Could not load books. Check the PHP API and database connection.');
+    }
+
+    this.renderAll();
   }
 
   renderAll() {
