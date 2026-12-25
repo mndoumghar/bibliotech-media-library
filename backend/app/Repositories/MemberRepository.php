@@ -1,6 +1,4 @@
-
 <?php
-
 declare(strict_types=1);
 
 namespace App\Repositories;
@@ -96,29 +94,37 @@ final class MemberRepository
     }
 
     public function update(Member $member): bool
-    {
-        $sql = "
-            UPDATE members
-            SET
-                first_name = :first_name,
-                last_name = :last_name,
-                email = :email,
-                phone = :phone,
-                status = :status
-            WHERE id = :id
-        ";
+{
+    $id = $member->getId();
 
-        $stmt = $this->pdo->prepare($sql);
-
-        return $stmt->execute([
-            'first_name' => $member->getFirstName(),
-            'last_name' => $member->getLastName(),
-            'email' => $member->getEmail(),
-            'phone' => $member->getPhone(),
-            'status' => $member->getStatus(),
-            'id' => $member->getId()
-        ]);
+    if ($id === null) {
+        throw new \InvalidArgumentException(
+            'Cannot update a member without an ID.'
+        );
     }
+
+    $sql = "
+        UPDATE members
+        SET
+            first_name = :first_name,
+            last_name = :last_name,
+            email = :email,
+            phone = :phone,
+            status = :status
+        WHERE id = :id
+    ";
+
+    $stmt = $this->pdo->prepare($sql);
+
+    return $stmt->execute([
+        'first_name' => $member->getFirstName(),
+        'last_name' => $member->getLastName(),
+        'email' => $member->getEmail(),
+        'phone' => $member->getPhone(),
+        'status' => $member->getStatus(),
+        'id' => $id
+    ]);
+}
 
     public function delete(int $id): bool
     {
