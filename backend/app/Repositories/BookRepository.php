@@ -21,7 +21,7 @@ final class BookRepository
             b.publication_year,
             b.number_of_copies,
             selected_category.category_id,
-            COALESCE(c.label, "Uncategorized") AS category,
+            COALESCE(c.label, \'Uncategorized\') AS category,
             COALESCE(loan_totals.borrowed, 0) AS borrowed
         FROM books AS b
         LEFT JOIN (
@@ -76,7 +76,7 @@ final class BookRepository
     public function findAllCategories(): array
     {
         $stmt = $this->pdo->query(
-            'SELECT id, label, COALESCE(description, "") AS description
+            'SELECT id, label, COALESCE(description, \'\') AS description
              FROM categories
              ORDER BY label ASC'
         );
