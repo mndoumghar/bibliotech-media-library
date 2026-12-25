@@ -2,17 +2,23 @@ export class TableActionController {
   constructor({
     store,
     bookService,
+    memberService,
     toast,
     onChange,
     onBooksChanged,
-    onEditBook
+    onMembersChanged,
+    onEditBook,
+    onEditMember
   }) {
     this.store = store;
     this.bookService = bookService;
+    this.memberService = memberService;
     this.toast = toast;
     this.onChange = onChange;
     this.onBooksChanged = onBooksChanged;
+    this.onMembersChanged = onMembersChanged;
     this.onEditBook = onEditBook;
+    this.onEditMember = onEditMember;
   }
 
   bind() {
@@ -41,6 +47,8 @@ export class TableActionController {
     if (action === 'edit') {
       if (kind === 'book') {
         this.onEditBook(id);
+      } else if (kind === 'member') {
+        this.onEditMember(id);
       } else {
         this.toast.show('Editing this record is not available yet.');
       }
@@ -66,6 +74,22 @@ export class TableActionController {
         this.toast.show('Book deleted from the database.');
       } catch (error) {
         this.toast.show(error.message || 'Could not delete this book.');
+      }
+
+      return;
+    }
+
+    if (kind === 'member') {
+      if (!window.confirm('Delete ' + name + ' from the database? This cannot be undone.')) {
+        return;
+      }
+
+      try {
+        await this.memberService.delete(id);
+        await this.onMembersChanged();
+        this.toast.show('Member deleted from the database.');
+      } catch (error) {
+        this.toast.show(error.message || 'Could not delete this member.');
       }
 
       return;

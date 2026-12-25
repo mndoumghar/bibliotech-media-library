@@ -5,25 +5,32 @@ export class FormController {
   constructor({
     store,
     bookService,
+    memberService,
     modalManager,
     toast,
     onChange,
-    onBooksChanged
+    onBooksChanged,
+    onMembersChanged
   }) {
     this.store = store;
     this.bookService = bookService;
+    this.memberService = memberService;
     this.modalManager = modalManager;
     this.toast = toast;
     this.onChange = onChange;
     this.onBooksChanged = onBooksChanged;
+    this.onMembersChanged = onMembersChanged;
     this.editingBookId = null;
+    this.editingMemberId = null;
   }
 
   bind() {
     byId('bookForm')?.addEventListener('submit', (event) => {
       void this.handleBookSubmit(event);
     });
-    byId('memberForm')?.addEventListener('submit', (event) => this.handleMemberSubmit(event));
+    byId('memberForm')?.addEventListener('submit', (event) => {
+      void this.handleMemberSubmit(event);
+    });
     byId('categoryForm')?.addEventListener('submit', (event) => this.handleCategorySubmit(event));
     byId('loanForm')?.addEventListener('submit', (event) => this.handleLoanSubmit(event));
   }
@@ -144,17 +151,72 @@ export class FormController {
     }
   }
 
-  handleMemberSubmit(event) {
+  prepareMemberForm(member = null) {
+    const form = byId('memberForm');
+    if (!form) return;
+
+    form.reset();
+    this.editingMemberId = member ? Number(member.id) : null;
+
+    byId('memberModalLabel').textContent = member ? 'Edit member' : 'Add a member';
+    byId('memberSubmitButton').textContent = member ? 'Save changes' : 'Create member';
+    byId('memberStatus').value = member
+      ? String(member.status || 'Active').toLowerCase()
+      : 'active';
+
+    if (!member) return;
+
+    byId('memberFirst').value = member.first || '';
+    byId('memberLast').value = member.last || '';
+    byId('memberEmail').value = member.email || '';
+    byId('memberPhone').value = member.phone || '';
+  }
+
+  openMemberForEdit(id) {
+    const member = this.store.getMember(id);
+
+    if (!member) {
+      this.toast.show('This member no longer exists.');
+      return;
+    }
+
+    this.prepareMemberForm(member);
+    this.modalManager.open('memberModal');
+  }
+
+  async handleMemberSubmit(event) {
     event.preventDefault();
 
-    const result = this.store.addMember({
+    const payload = {
       first: byId('memberFirst').value.trim(),
       last: byId('memberLast').value.trim(),
       email: byId('memberEmail').value.trim(),
-      phone: byId('memberPhone').value.trim()
-    });
+      phone: byId('memberPhone').value.trim() || null,
+      status: byId('memberStatus').value
+    };
 
-    this.completeSubmission(event.target, result, 'memberModal');
+    const isEditing = this.editingMemberId !== null;
+
+    try {
+      if (isEditing) {
+        await this.memberService.update(this.editingMemberId, payload);
+      } else {
+        await this.memberService.create(payload);
+      }
+
+      await this.onMembersChanged();
+
+      this.toast.show(
+        isEditing
+          ? 'Member updated in the database.'
+          : 'Member added to the database.'
+      );
+
+      this.modalManager.close('memberModal');
+      this.prepareMemberForm();
+    } catch (error) {
+      this.toast.show(error.message || 'Could not save this member.');
+    }
   }
 
   handleCategorySubmit(event) {

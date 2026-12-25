@@ -2,6 +2,7 @@ import { Router } from './Router.js';
 import { LibraryStore } from '../store/LibraryStore.js';
 import { BookService } from '../services/BookService.js';
 import { LibraryService } from '../services/LibraryService.js';
+import { MemberService } from '../services/MemberService.js';
 import { Toast } from '../common/components/Toast.js';
 import { ModalManager } from '../common/components/ModalManager.js';
 import { Sidebar } from '../common/components/Sidebar.js';
@@ -27,6 +28,7 @@ export class Application {
     this.store = new LibraryStore(emptyLibrary());
     this.bookService = new BookService();
     this.libraryService = new LibraryService();
+    this.memberService = new MemberService();
     this.toast = new Toast();
     this.modalManager = new ModalManager();
     this.sidebar = new Sidebar();
@@ -48,10 +50,12 @@ export class Application {
     this.forms = new FormController({
       store: this.store,
       bookService: this.bookService,
+      memberService: this.memberService,
       modalManager: this.modalManager,
       toast: this.toast,
       onChange: () => this.renderAll(),
-      onBooksChanged: () => this.refreshLibrary()
+      onBooksChanged: () => this.refreshLibrary(),
+      onMembersChanged: () => this.refreshLibrary()
     });
 
     this.search = new SearchController(this.pages);
@@ -59,10 +63,13 @@ export class Application {
     this.tableActions = new TableActionController({
       store: this.store,
       bookService: this.bookService,
+      memberService: this.memberService,
       toast: this.toast,
       onChange: () => this.renderAll(),
       onBooksChanged: () => this.refreshLibrary(),
-      onEditBook: (id) => this.forms.openBookForEdit(id)
+      onMembersChanged: () => this.refreshLibrary(),
+      onEditBook: (id) => this.forms.openBookForEdit(id),
+      onEditMember: (id) => this.forms.openMemberForEdit(id)
     });
   }
 
@@ -165,6 +172,10 @@ export class Application {
         if (modalId === 'bookModal') {
           this.forms.refreshOptions();
           this.forms.prepareBookForm();
+        }
+
+        if (modalId === 'memberModal') {
+          this.forms.prepareMemberForm();
         }
 
         if (modalId === 'loanModal') {
