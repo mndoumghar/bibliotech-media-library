@@ -39,22 +39,28 @@ export class Application {
 
     this.forms = new FormController({
       store: this.store,
+      bookService: this.bookService,
       modalManager: this.modalManager,
       toast: this.toast,
-      onChange: () => this.renderAll()
+      onChange: () => this.renderAll(),
+      onBooksChanged: () => this.refreshBooks()
     });
 
     this.search = new SearchController(this.pages);
 
     this.tableActions = new TableActionController({
       store: this.store,
+      bookService: this.bookService,
       toast: this.toast,
-      onChange: () => this.renderAll()
+      onChange: () => this.renderAll(),
+      onBooksChanged: () => this.refreshBooks(),
+      onEditBook: (id) => this.forms.openBookForEdit(id)
     });
   }
 
   async start() {
     this.store.setBooks([]);
+    this.store.setCategories([]);
     this.renderAll();
 
     this.forms.bind();
@@ -67,20 +73,30 @@ export class Application {
     this.router.start();
 
     try {
-      const books = await this.bookService.getAll();
-      this.store.setBooks(books);
-
-      const sourceLabel = byId('booksSourceLabel');
-      if (sourceLabel) sourceLabel.textContent = 'Live data from MySQL';
+      await this.refreshBooks();
     } catch (error) {
       this.store.setBooks([]);
+      this.store.setCategories([]);
       console.error('Failed to load books from the API:', error);
 
       const sourceLabel = byId('booksSourceLabel');
       if (sourceLabel) sourceLabel.textContent = 'Database connection unavailable';
 
-      this.toast.show('Could not load books. Check the PHP API and database connection.');
+      this.renderAll();
+      this.toast.show(
+        error.message || 'Could not load books. Check the PHP API and database connection.'
+      );
     }
+  }
+
+  async refreshBooks() {
+    const { books, categories } = await this.bookService.getAll();
+
+    this.store.setBooks(books);
+    this.store.setCategories(categories);
+
+    const sourceLabel = byId('booksSourceLabel');
+    if (sourceLabel) sourceLabel.textContent = 'Live data from MySQL';
 
     this.renderAll();
   }
@@ -103,7 +119,7 @@ export class Application {
     const breadcrumb = byId('breadcrumbCurrent');
 
     if (breadcrumb) breadcrumb.textContent = label;
-    document.title = `BiblioTech · ${label}`;
+    document.title = 'BiblioTech · ' + label;
 
     this.sidebar.close();
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -123,6 +139,11 @@ export class Application {
     $$('[data-open-modal]').forEach((button) => {
       button.addEventListener('click', () => {
         const modalId = button.dataset.openModal;
+
+        if (modalId === 'bookModal') {
+          this.forms.refreshOptions();
+          this.forms.prepareBookForm();
+        }
 
         if (modalId === 'loanModal') {
           this.forms.fillLoanOptions();
