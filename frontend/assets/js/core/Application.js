@@ -84,7 +84,6 @@ export class Application {
     this.bindNavigation();
     this.bindModalButtons();
     this.bindStaticActions();
-
     this.router.start();
     this.loadLibrary();
   }
