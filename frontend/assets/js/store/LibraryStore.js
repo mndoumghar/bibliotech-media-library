@@ -5,6 +5,11 @@ export class LibraryStore {
     this.data = data;
   }
 
+  
+  setbooks(books) {
+    this.data.books = books;
+  }
+  
   get books() {
     return this.data.books;
   }
@@ -263,4 +268,7 @@ export class LibraryStore {
     collection.splice(collection.indexOf(item), 1);
     return { success: true, message: 'Item removed from the temporary preview.' };
   }
+
 }
+
+

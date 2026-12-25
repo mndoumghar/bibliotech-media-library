@@ -13,21 +13,23 @@ import { LoansPage } from '../pages/LoansPage.js';
 import { FormController } from '../controllers/FormController.js';
 import { SearchController } from '../controllers/SearchController.js';
 import { TableActionController } from '../controllers/TableActionController.js';
+import { BookService } from '../services/BOOKService.js';
 
 export class Application {
   constructor() {
+
     this.store = new LibraryStore(createMockData());
     this.toast = new Toast();
     this.modalManager = new ModalManager();
     this.sidebar = new Sidebar();
-
+    this.BookService = new BookService();
     this.pages = {
       dashboard: new DashboardPage(this.store),
       books: new BooksPage(this.store),
       members: new MembersPage(this.store),
       categories: new CategoriesPage(this.store),
       loans: new LoansPage(this.store)
-    };
+    }
 
     this.router = new Router({
       routes: Object.keys(this.pages),
@@ -50,6 +52,17 @@ export class Application {
       onChange: () => this.renderAll()
     });
   }
+  async loadBooks() {
+
+    try {
+      const books = await this.BookService.getAll();
+      this.store.setbooks(books);
+      this.renderAll();
+    } catch(error) {
+      console.error('failied to load books: ', error);
+      this.toast.show('unable to load books from the server');
+    }
+  }
 
   start() {
     this.renderAll();
@@ -61,6 +74,7 @@ export class Application {
     this.bindModalButtons();
     this.bindStaticActions();
     this.router.start();
+    this.loadBooks();
   }
 
   renderAll() {
