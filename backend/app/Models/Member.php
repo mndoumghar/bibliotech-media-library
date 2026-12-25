@@ -2,45 +2,52 @@
 
 declare(strict_types=1);
 
-use App\Models\Member;
-use App\Repositories\MemberRepository;
-use DateTimeImmutable;
-use Throwable;
+namespace App\Models;
 
-header('Content-Type: application/json; charset=utf-8');
+final class Member
+{
+    public function __construct(
+        private string $firstName,
+        private string $lastName,
+        private string $email,
+        private ?string $phone,
+        private string $registrationDate,
+        private string $status,
+        private ?int $id = null
+    ) {}
 
-try {
-      
-    $pdo = require dirname(__DIR__, 2) . '/bootstrap.php';
-    $repository = new MemberRepository($pdo);
+    public function getId(): ?int
+    {
+        return $this->id;
+    }
 
-    $members = array_map(
-        static function (Member $member): array {
-            return [
-                'id' => $member->getId(),
-                'first' => $member->getFirstName(),
-                'last' => $member->getLastName(),
-                'email' => $member->getEmail(),
-                'phone' => $member->getPhone(),
-                'registered' => (new DateTimeImmutable(
-                    $member->getRegistrationDate()
-                ))->format('M d, Y'),
-                'status' => ucfirst($member->getStatus())
-            ];
-        },
-        $repository->findAll()
-    );
-    echo json_encode(
-        ['data' => $members],
-        JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE
-    );
+    public function getFirstName(): string
+    {
+        return $this->firstName;
+    }
 
-} catch (Throwable $error) {
-    error_log($error->getMessage());
+    public function getLastName(): string
+    {
+        return $this->lastName;
+    }
 
-    http_response_code(500);
+    public function getEmail(): string
+    {
+        return $this->email;
+    }
 
-    echo json_encode([
-        'error' => 'Unable to load members.'
-    ]);
+    public function getPhone(): ?string
+    {
+        return $this->phone;
+    }
+
+    public function getRegistrationDate(): string
+    {
+        return $this->registrationDate;
+    }
+
+    public function getStatus(): string
+    {
+        return $this->status;
+    }
 }
