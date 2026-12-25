@@ -18,11 +18,11 @@ import { BookService } from '../services/BookService.js';
 export class Application {
   constructor() {
 
+    this.bookService = new BookService();
     this.store = new LibraryStore(createMockData());
     this.toast = new Toast();
     this.modalManager = new ModalManager();
     this.sidebar = new Sidebar();
-    this.bookService = new BookService();
     this.pages = {
       dashboard: new DashboardPage(this.store),
       books: new BooksPage(this.store),
