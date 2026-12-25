@@ -46,7 +46,8 @@ export class LibraryStore {
       id: Number(category.id),
       label: String(category.label),
       description: String(category.description || ''),
-      color: category.color || colors[index % colors.length]
+      color: category.color || colors[index % colors.length],
+      persisted: true
     }));
   }
 
@@ -77,9 +78,7 @@ export class LibraryStore {
   getCollectionStats() {
     const totalCopies = this.books.reduce((total, book) => total + book.copies, 0);
     const availableCopies = this.books.reduce((total, book) => total + book.available, 0);
-    const onLoanCopies = this.loans.filter((loan) => (
-      loan.status === 'Active' || loan.status === 'Overdue'
-    )).length;
+    const onLoanCopies = this.books.reduce((total, book) => total + book.borrowed, 0);
 
     return {
       totalCopies,
@@ -166,7 +165,8 @@ export class LibraryStore {
       id: Date.now(),
       label: details.label,
       description: details.description,
-      color: 'blue'
+      color: 'blue',
+      persisted: false
     });
 
     return { success: true, message: 'Category added to the temporary preview.' };
