@@ -6,10 +6,10 @@ export class LibraryStore {
   }
 
 
-  setbooks(books) {
+  setBooks(books) {
     this.data.books = books;
   }
-  
+
   get books() {
     return this.data.books;
   }
@@ -47,32 +47,32 @@ export class LibraryStore {
   }
 
   getCollectionStats() {
-  const totalCopies = this.books.reduce(
-    (total, book) => total + Number(book.copies),
-    0
-  );
+    const totalCopies = this.books.reduce(
+      (total, book) => total + Number(book.copies),
+      0
+    );
 
-  const availableCopies = this.books.reduce(
-    (total, book) => total + Number(book.available),
-    0
-  );
+    const availableCopies = this.books.reduce(
+      (total, book) => total + Number(book.available),
+      0
+    );
 
-  const onLoanCopies = this.books.reduce(
-    (total, book) => total + Number(book.borrowed ?? 0),
-    0
-  );
+    const onLoanCopies = this.books.reduce(
+      (total, book) => total + Number(book.borrowed ?? 0),
+      0
+    );
 
-  return {
-    totalCopies,
-    availableCopies,
-    onLoanCopies,
-    unavailableCopies: Math.max(
-      0,
-      totalCopies - availableCopies - onLoanCopies
-    )
-  };
-}
-  
+    return {
+      totalCopies,
+      availableCopies,
+      onLoanCopies,
+      unavailableCopies: Math.max(
+        0,
+        totalCopies - availableCopies - onLoanCopies
+      )
+    };
+  }
+
 
   getLoanStats() {
     return {

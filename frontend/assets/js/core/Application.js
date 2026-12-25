@@ -13,7 +13,7 @@ import { LoansPage } from '../pages/LoansPage.js';
 import { FormController } from '../controllers/FormController.js';
 import { SearchController } from '../controllers/SearchController.js';
 import { TableActionController } from '../controllers/TableActionController.js';
-import { BookService } from '../services/BOOKService.js';
+import { BookService } from '../services/BookService.js';
 
 export class Application {
   constructor() {
@@ -22,7 +22,7 @@ export class Application {
     this.toast = new Toast();
     this.modalManager = new ModalManager();
     this.sidebar = new Sidebar();
-    this.BookService = new BookService();
+    this.bookService = new BookService();
     this.pages = {
       dashboard: new DashboardPage(this.store),
       books: new BooksPage(this.store),
@@ -55,10 +55,10 @@ export class Application {
   async loadBooks() {
 
     try {
-      const books = await this.BookService.getAll();
-      this.store.setbooks(books);
+      const books = await this.bookService.getAll();
+      this.store.setBooks(books);
       this.renderAll();
-    } catch(error) {
+    } catch (error) {
       console.error('failied to load books: ', error);
       this.toast.show('unable to load books from the server');
     }
