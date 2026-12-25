@@ -4,10 +4,6 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/config.php';
 
-/*
- * Temporary compatibility functions.
- * The old dashboard still uses these until index.php is migrated.
- */
 function getAllAuthor(PDO $pdo): array
 {
     $stmt = $pdo->prepare('SELECT * FROM authors ORDER BY name');
@@ -37,9 +33,7 @@ function deleteAuthor(PDO $pdo, int $id): int
 }
 
 
-/*
- * Legacy book functions kept for the existing index.php until its migration.
- */
+
 function getBooksList(PDO $pdo): array
 {
     $stmt = $pdo->prepare(
@@ -82,9 +76,6 @@ function insertBook(
     return (int) $pdo->lastInsertId();
 }
 
-/*
- * Shared helper for the books/categories many-to-many relationship.
- */
 function normalizeCategoryIds(array $categoryIds): array
 {
     $ids = array_map('intval', $categoryIds);
@@ -112,9 +103,6 @@ function syncBookCategories(PDO $pdo, int $bookId, array $categoryIds): void
     }
 }
 
-/*
- * Books
- */
 function getLibraryBooks(PDO $pdo, string $search = ''): array
 {
     $sql = "
