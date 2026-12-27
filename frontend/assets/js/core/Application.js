@@ -3,6 +3,7 @@ import { LibraryStore } from '../store/LibraryStore.js';
 import { BookService } from '../services/BookService.js';
 import { LibraryService } from '../services/LibraryService.js';
 import { MemberService } from '../services/MemberService.js';
+import { LoanService } from '../services/LoanService.js';
 import { Toast } from '../common/components/Toast.js';
 import { ModalManager } from '../common/components/ModalManager.js';
 import { Sidebar } from '../common/components/Sidebar.js';
@@ -29,6 +30,7 @@ export class Application {
     this.bookService = new BookService();
     this.libraryService = new LibraryService();
     this.memberService = new MemberService();
+    this.loanService = new LoanService();
     this.toast = new Toast();
     this.modalManager = new ModalManager();
     this.sidebar = new Sidebar();
@@ -51,11 +53,13 @@ export class Application {
       store: this.store,
       bookService: this.bookService,
       memberService: this.memberService,
+      loanService: this.loanService,
       modalManager: this.modalManager,
       toast: this.toast,
       onChange: () => this.renderAll(),
       onBooksChanged: () => this.refreshLibrary(),
-      onMembersChanged: () => this.refreshLibrary()
+      onMembersChanged: () => this.refreshLibrary(),
+      onLoansChanged: () => this.refreshLibrary()
     });
 
     this.search = new SearchController(this.pages);
@@ -64,10 +68,12 @@ export class Application {
       store: this.store,
       bookService: this.bookService,
       memberService: this.memberService,
+      loanService: this.loanService,
       toast: this.toast,
       onChange: () => this.renderAll(),
       onBooksChanged: () => this.refreshLibrary(),
       onMembersChanged: () => this.refreshLibrary(),
+      onLoansChanged: () => this.refreshLibrary(),
       onEditBook: (id) => this.forms.openBookForEdit(id),
       onEditMember: (id) => this.forms.openMemberForEdit(id)
     });

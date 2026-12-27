@@ -29,7 +29,8 @@ final class MemberRepository
             ORDER BY id DESC
         ";
 
-        $stmt = $this->pdo->query($sql);
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute();
 
         return array_map(
             fn(array $row): Member => $this->mapToMember($row),

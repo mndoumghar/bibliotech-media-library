@@ -6,20 +6,24 @@ export class FormController {
     store,
     bookService,
     memberService,
+    loanService,
     modalManager,
     toast,
     onChange,
     onBooksChanged,
-    onMembersChanged
+    onMembersChanged,
+    onLoansChanged
   }) {
     this.store = store;
     this.bookService = bookService;
     this.memberService = memberService;
+    this.loanService = loanService;
     this.modalManager = modalManager;
     this.toast = toast;
     this.onChange = onChange;
     this.onBooksChanged = onBooksChanged;
     this.onMembersChanged = onMembersChanged;
+    this.onLoansChanged = onLoansChanged;
     this.editingBookId = null;
     this.editingMemberId = null;
   }
@@ -47,13 +51,12 @@ export class FormController {
     const options = this.store.categories
       .filter((category) => category.persisted !== false)
       .map((category) => (
-      '<option value="' + category.id + '">' + escapeHtml(category.label) + '</option>'
-    ));
+        '<option value="' + category.id + '">' +
+        escapeHtml(category.label) +
+        '</option>'
+      ));
 
-    select.innerHTML = [
-      '<option value="">Uncategorized</option>',
-      ...options
-    ].join('');
+    select.innerHTML = options.join('');
   }
 
   fillLoanOptions() {
@@ -97,7 +100,14 @@ export class FormController {
     byId('bookIsbn').value = book.isbn;
     byId('bookYear').value = book.year ?? '';
     byId('bookCopies').value = book.copies;
-    byId('bookCategory').value = book.categoryId ?? '';
+    const selectedCategoryIds = new Set(
+      (book.categoryIds || (book.categoryId ? [book.categoryId] : []))
+        .map(Number)
+    );
+
+    Array.from(byId('bookCategory').options).forEach((option) => {
+      option.selected = selectedCategoryIds.has(Number(option.value));
+    });
   }
 
   openBookForEdit(id) {
@@ -124,9 +134,10 @@ export class FormController {
         ? Number(byId('bookYear').value)
         : null,
       number_of_copies: Number(byId('bookCopies').value),
-      category_id: byId('bookCategory').value
-        ? Number(byId('bookCategory').value)
-        : null
+      category_ids: Array.from(
+        byId('bookCategory').selectedOptions,
+        (option) => Number(option.value)
+      )
     };
 
     try {
@@ -230,16 +241,25 @@ export class FormController {
     this.completeSubmission(event.target, result, 'categoryModal');
   }
 
-  handleLoanSubmit(event) {
+  async handleLoanSubmit(event) {
     event.preventDefault();
 
-    const result = this.store.addLoan({
-      memberId: Number(byId('loanMember').value),
-      bookId: Number(byId('loanBook').value),
-      dueDate: byId('loanDue').value
-    });
+    const payload = {
+      member_id: Number(byId('loanMember').value),
+      book_id: Number(byId('loanBook').value),
+      expected_return_date: byId('loanDue').value
+    };
 
-    this.completeSubmission(event.target, result, 'loanModal');
+    try {
+      await this.loanService.create(payload);
+      await this.onLoansChanged();
+
+      this.toast.show('Loan saved to the database.');
+      this.modalManager.close('loanModal');
+      event.target.reset();
+    } catch (error) {
+      this.toast.show(error.message || 'Could not create this loan.');
+    }
   }
 
   completeSubmission(form, result, modalId) {

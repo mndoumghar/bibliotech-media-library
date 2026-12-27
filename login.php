@@ -2,17 +2,9 @@
 
 declare(strict_types=1);
 
-ini_set('session.use_strict_mode', '1');
+require_once __DIR__ . '/auth.php';
 
-session_set_cookie_params([
-    'lifetime' => 0,
-    'path' => '/',
-    'secure' => isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
-    'httponly' => true,
-    'samesite' => 'Lax'
-]);
-
-session_start();
+startAppSession();
 
 $pdo = require __DIR__ . '/backend/bootstrap.php';
 
@@ -71,7 +63,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $_SESSION['user_email'] = $user['email'];
                         $_SESSION['user_role'] = $user['role'];
 
-                        unset($_SESSION['csrf_token']);
+                        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 
                         header('Location: index.php');
                         exit;

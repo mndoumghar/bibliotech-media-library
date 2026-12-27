@@ -21,19 +21,21 @@ final class BookRepository
             b.publication_year,
             b.number_of_copies,
             selected_category.category_id,
-            COALESCE(c.label, \'Uncategorized\') AS category,
+            COALESCE(selected_category.category, \'Uncategorized\') AS category,
+            selected_category.category_ids,
             COALESCE(loan_totals.borrowed, 0) AS borrowed
         FROM books AS b
         LEFT JOIN (
             SELECT
-                book_id,
-                MIN(category_id) AS category_id
-            FROM book_categories
-            GROUP BY book_id
+                bc.book_id,
+                MIN(bc.category_id) AS category_id,
+                GROUP_CONCAT(bc.category_id ORDER BY bc.category_id) AS category_ids,
+                GROUP_CONCAT(c.label ORDER BY c.label SEPARATOR ', ') AS category
+            FROM book_categories AS bc
+            INNER JOIN categories AS c ON c.id = bc.category_id
+            GROUP BY bc.book_id
         ) AS selected_category
             ON selected_category.book_id = b.id
-        LEFT JOIN categories AS c
-            ON c.id = selected_category.category_id
         LEFT JOIN (
             SELECT
                 book_id,
@@ -51,9 +53,10 @@ final class BookRepository
 
     public function findAll(): array
     {
-        $stmt = $this->pdo->query(
+        $stmt = $this->pdo->prepare(
             self::SELECT_BOOKS . ' ORDER BY b.id DESC'
         );
+        $stmt->execute();
 
         return array_map(
             fn(array $row): Book => $this->mapToBook($row),
@@ -75,11 +78,12 @@ final class BookRepository
 
     public function findAllCategories(): array
     {
-        $stmt = $this->pdo->query(
+        $stmt = $this->pdo->prepare(
             'SELECT id, label, COALESCE(description, \'\') AS description
              FROM categories
              ORDER BY label ASC'
         );
+        $stmt->execute();
 
         return array_map(
             static fn(array $row): array => [
@@ -102,7 +106,7 @@ final class BookRepository
         return (bool) $stmt->fetchColumn();
     }
 
-    public function create(Book $book, ?int $categoryId = null): int
+    public function create(Book $book, array $categoryIds = []): int
     {
         $this->pdo->beginTransaction();
 
@@ -135,7 +139,7 @@ final class BookRepository
 
             $id = (int) $this->pdo->lastInsertId();
 
-            $this->syncCategory($id, $categoryId);
+            $this->syncCategories($id, $categoryIds);
             $this->pdo->commit();
 
             return $id;
@@ -148,7 +152,7 @@ final class BookRepository
         }
     }
 
-    public function update(Book $book, ?int $categoryId = null): int
+    public function update(Book $book, array $categoryIds = []): int
     {
         $id = $book->getId();
 
@@ -194,7 +198,7 @@ final class BookRepository
                 'id' => $id
             ]);
 
-            $this->syncCategory($id, $categoryId);
+            $this->syncCategories($id, $categoryIds);
             $affectedRows = $stmt->rowCount();
 
             $this->pdo->commit();
@@ -231,36 +235,40 @@ final class BookRepository
         return $stmt->rowCount() > 0;
     }
 
-    private function syncCategory(int $bookId, ?int $categoryId): void
+    private function syncCategories(int $bookId, array $categoryIds): void
     {
+        $categoryIds = array_values(array_unique($categoryIds));
+
+        foreach ($categoryIds as $categoryId) {
+            if (!$this->categoryExists($categoryId)) {
+                throw new InvalidArgumentException('One or more selected categories do not exist.');
+            }
+        }
+
         $delete = $this->pdo->prepare(
             'DELETE FROM book_categories WHERE book_id = :book_id'
         );
         $delete->execute(['book_id' => $bookId]);
-
-        if ($categoryId === null) {
-            return;
-        }
-
-        if (!$this->categoryExists($categoryId)) {
-            throw new InvalidArgumentException(
-                'The selected category does not exist.'
-            );
-        }
 
         $insert = $this->pdo->prepare(
             'INSERT INTO book_categories (book_id, category_id)
              VALUES (:book_id, :category_id)'
         );
 
-        $insert->execute([
-            'book_id' => $bookId,
-            'category_id' => $categoryId
-        ]);
+        foreach ($categoryIds as $categoryId) {
+            $insert->execute([
+                'book_id' => $bookId,
+                'category_id' => $categoryId
+            ]);
+        }
     }
 
     private function mapToBook(array $row): Book
     {
+        $categoryIds = $row['category_ids'] !== null
+            ? array_map('intval', explode(',', $row['category_ids']))
+            : [];
+
         return new Book(
             $row['title'],
             $row['author'],
@@ -274,7 +282,8 @@ final class BookRepository
                 ? (int) $row['category_id']
                 : null,
             $row['category'],
-            (int) $row['borrowed']
+            (int) $row['borrowed'],
+            $categoryIds
         );
     }
 }
