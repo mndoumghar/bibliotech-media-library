@@ -1,80 +1,83 @@
-# Frontend architecture
+# Application architecture
 
-The frontend follows a small class-based architecture. It is intentionally kept simple: each folder has one clear responsibility, and the application entry point only starts the application.
+BiblioTech uses a small PHP backend and a vanilla JavaScript frontend. The frontend reads the library collections from the PHP API and uses dedicated services for database-backed Books and Members operations.
 
-## Application flow
-
-```text
-index.html
-   |
-   v
-app.js
-   |
-   v
-Application
-   |---- Router ----------> switches the visible page
-   |
-   |---- LibraryStore ----> owns sample library data and operations
-   |
-   |---- Page classes ----> render Dashboard, Books, Members, Categories and Loans
-   |
-   |---- Controllers -----> handle forms, searches and table actions
-   |
-   |---- Common ----------> reusable sidebar, modal, toast and utilities
-```
-
-## Responsibilities
-
-### `core/`
-- `Application.js` creates the application services, pages and controllers, then connects them.
-- `Router.js` manages hash-based navigation and browser Back/Forward navigation.
-
-### `data/`
-- `mockData.js` contains the initial books, members, categories and loans.
-- This file is the single place to edit the preview's starting records.
-
-### `store/`
-- `LibraryStore.js` owns the data used by the frontend.
-- It provides lookup methods, collection statistics and operations such as adding books, creating loans, returning loans and removing records.
-- Page classes read data through the store rather than editing the arrays directly.
-
-### `pages/`
-- Each page class renders one screen.
-- `BasePage.js` provides the common parent class.
-- A page should contain presentation logic for its screen, not global event wiring or data ownership.
-
-### `controllers/`
-- `FormController.js` reads form values and asks the store to perform operations.
-- `SearchController.js` connects each search field to its page renderer.
-- `TableActionController.js` handles row actions through event delegation.
-
-### `common/`
-- `components/` contains reusable UI behavior.
-- `utils/` contains shared DOM and formatting functions.
-
-## Add a new page
-
-1. Create a class in `pages/` that extends `BasePage`.
-2. Add the page key and instance in `Application.js`.
-3. Add the page section and navigation link in `index.html`.
-4. The router automatically accepts the new route because its routes are created from the page registry.
-
-## Data flow
+## Request flow
 
 ```text
-User action
-    |
-    v
-Controller
-    |
-    v
-LibraryStore
-    |
-    v
-Application.renderAll()
-    |
-    v
-Page classes update the existing HTML
+Browser
+  |
+  v
+frontend/index.html -> app.js -> Application
+                               |
+              +----------------+----------------+
+              |                |                |
+              v                v                v
+        LibraryService    BookService      MemberService
+              |                |                |
+              v                v                v
+         library.php       books.php        member.php
+              |                |                |
+              +----------------+----------------+
+                               |
+                               v
+                         Repositories
+                               |
+                               v
+                            PDO
+                               |
+                               v
+                            MySQL
 ```
 
-The store is the only layer that changes library data. This keeps business rules in one place and makes the page classes easier to read.
+## Backend
+
+- `backend/bootstrap.php` registers the `App\\` autoloader and returns the PDO connection.
+- `backend/app/Core/Database.php` configures PDO with exception mode, associative fetches, and native prepared statements.
+- `backend/app/Models/` contains the Book and Member models.
+- `backend/app/Repositories/` contains SQL access methods for Books, Members, and the combined library read model.
+- `backend/public/api/` contains the JSON endpoints.
+
+## Frontend
+
+- `core/Application.js` creates the store, services, pages, and controllers.
+- `services/LibraryService.js` loads books, members, categories, and loans.
+- `services/BookService.js` sends the Books CRUD requests.
+- `services/MemberService.js` sends the Members CRUD requests.
+- `store/LibraryStore.js` normalizes API data and exposes it to the pages.
+- `controllers/FormController.js` handles the Books and Members forms.
+- `controllers/TableActionController.js` handles edit and delete actions.
+- `pages/` renders the dashboard and the four library sections.
+
+## Members CRUD flow
+
+```text
+Member form / table action
+        |
+        v
+FormController / TableActionController
+        |
+        v
+MemberService
+        |
+        v
+backend/public/api/member.php
+        |
+        v
+MemberRepository
+        |
+        v
+MySQL members table
+        |
+        v
+LibraryService refresh
+        |
+        v
+LibraryStore -> MembersPage
+```
+
+The library endpoint is used after a successful create, update, or delete so the frontend displays the current MySQL state.
+
+## Data persistence status
+
+Books and Members changes are persisted through their APIs. The current Categories and Loans form actions are still local frontend operations and are not persisted to MySQL.

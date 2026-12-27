@@ -50,6 +50,12 @@ try {
             $respond(['error' => 'Member not found.'], 404);
         }
 
+        if ($repository->hasLoans($id)) {
+            $respond([
+                'error' => 'This member cannot be deleted because loan history references it.'
+            ], 409);
+        }
+
         if (!$repository->delete($id)) {
             $respond(['error' => 'Member could not be deleted.'], 409);
         }
@@ -65,16 +71,12 @@ try {
         $respond(['error' => 'Method not allowed.'], 405);
     }
 
-    try {
-        $payload = json_decode(
-            (string) file_get_contents('php://input'),
-            true,
-            512,
-            JSON_THROW_ON_ERROR
-        );
-    } catch (JsonException $error) {
-        $respond(['error' => 'The request body contains invalid JSON.'], 400);
-    }
+    $payload = json_decode(
+        (string) file_get_contents('php://input'),
+        true,
+        512,
+        JSON_THROW_ON_ERROR
+    );
 
     if (!is_array($payload)) {
         $respond(['error' => 'A JSON object is required.'], 400);
@@ -175,6 +177,12 @@ try {
         'data' => ['id' => $id],
         'message' => 'Member updated successfully.'
     ]);
+
+} catch (JsonException $error) {
+    $respond(['error' => 'The request body contains invalid JSON.'], 400);
+
+} catch (InvalidArgumentException $error) {
+    $respond(['error' => $error->getMessage()], 422);
 
 } catch (PDOException $error) {
     error_log($error->getMessage());
