@@ -191,11 +191,20 @@ try {
     $respond(['error' => 'Method not allowed.'], 405);
 
 } catch (JsonException $error) {
+    if (isset($pdo) && $pdo instanceof PDO && $pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
     $respond(['error' => 'The request body contains invalid JSON.'], 400);
 } catch (PDOException $error) {
+    if (isset($pdo) && $pdo instanceof PDO && $pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
     error_log('Loans API error: ' . $error->getMessage());
     $respond(['error' => 'A database error prevented the loan operation.'], 500);
 } catch (Throwable $error) {
+    if (isset($pdo) && $pdo instanceof PDO && $pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
     error_log('Loans API error: ' . $error->getMessage());
     $respond(['error' => 'An unexpected error prevented the loan operation.'], 500);
 }

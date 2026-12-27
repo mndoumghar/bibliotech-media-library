@@ -33,12 +33,10 @@ final class LibraryRepository
                 b.publication_year AS year,
                 COALESCE(
                     (
-                        SELECT c2.label
+                        SELECT GROUP_CONCAT(c2.label ORDER BY c2.label SEPARATOR ', ')
                         FROM book_categories bc2
                         INNER JOIN categories c2 ON c2.id = bc2.category_id
                         WHERE bc2.book_id = b.id
-                        ORDER BY c2.label, c2.id
-                        LIMIT 1
                     ),
                     "Uncategorized"
                 ) AS category,

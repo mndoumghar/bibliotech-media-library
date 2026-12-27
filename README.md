@@ -78,6 +78,7 @@ backend/
   public/api/
   bootstrap.php
 frontend/
+  index.php
   assets/
     js/
       common/
@@ -110,18 +111,7 @@ index.php
 | `/backend/public/api/loans.php` | GET, POST, PUT, DELETE |
 | `/backend/public/api/library.php` | GET |
 
-## Verification
-
-Check PHP syntax inside the application container:
-
-```powershell
-docker compose exec app php -l backend/app/Repositories/MemberRepository.php
-docker compose exec app php -l backend/public/api/member.php
-```
-
-Manual API test outcomes are recorded in [docs/manual-test-log.md](docs/manual-test-log.md).
-
-## Authentication and request protection
+README remove duplicate verification section## Authentication and request protection
 
 - `login.php` verifies the stored password hash with `password_verify()` and creates a session.
 - `auth.php` centralizes session startup and page/API authorization checks.

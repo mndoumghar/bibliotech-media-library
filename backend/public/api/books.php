@@ -15,6 +15,13 @@ $respond = static function (array $payload, int $status = 200): void {
     exit;
 };
 
+require_once dirname(__DIR__, 3) . '/auth.php';
+requireApiAuthentication();
+
+if (in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['POST', 'PUT', 'DELETE'], true)) {
+    requireApiCsrf();
+}
+
 try {
     $pdo = require dirname(__DIR__, 2) . '/bootstrap.php';
     $repository = new App\Repositories\BookRepository($pdo);
