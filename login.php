@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-// session security configuration
 ini_set('session.use_strict_mode', '1');
 
 session_set_cookie_params([
@@ -15,16 +14,12 @@ session_set_cookie_params([
 
 session_start();
 
-require_once __DIR__ . '/config.php';
-
-// already authenticated?
+$pdo = require __DIR__ . '/backend/bootstrap.php';
 
 if (isset($_SESSION['user_id'])) {
     header('Location: index.php');
     exit;
 }
-
-// CSRF token => csrf token =>
 
 $_SESSION['csrf_token'] ??= bin2hex(random_bytes(32));
 
@@ -32,7 +27,6 @@ $error = '';
 $email = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-
     $submittedToken = $_POST['csrf_token'] ?? '';
 
     if (
@@ -45,11 +39,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $password = $_POST['password'] ?? '';
 
         if (!is_string($email) || !is_string($password)) {
-
             $error = 'Invalid email or password.';
-
         } else {
-
             $email = trim($email);
 
             if (
@@ -58,19 +49,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             ) {
                 $error = 'Invalid email or password.';
             } else {
-
                 try {
-
                     $stmt = $pdo->prepare(
                         'SELECT id, full_name, email, password_hash, role
                          FROM users
                          WHERE email = :email
                          LIMIT 1'
                     );
-
-                    $stmt->execute([
-                        'email' => $email
-                    ]);
+                    $stmt->execute(['email' => $email]);
 
                     $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
@@ -78,8 +64,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $user &&
                         password_verify($password, $user['password_hash'])
                     ) {
-
-                        // prevent session fixation
                         session_regenerate_id(true);
 
                         $_SESSION['user_id'] = (int) $user['id'];
@@ -91,15 +75,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                         header('Location: index.php');
                         exit;
-
                     }
 
                     $error = 'Invalid email or password.';
-
-                } catch (PDOException $e) {
-
-                    error_log('Login error: ' . $e->getMessage());
-
+                } catch (PDOException $error) {
+                    error_log('Login error: ' . $error->getMessage());
                     $error = 'Unable to sign in right now. Please try again.';
                 }
             }
@@ -117,26 +97,16 @@ $emailValue = htmlspecialchars(
 
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>Login | BiblioTech</title>
     <link rel="stylesheet" href="style.css">
-
-    
 </head>
-
 <body>
-
     <main class="login-card">
-
         <h1>BiblioTech</h1>
-
-        <p class="subtitle">
-            Sign in to your librarian account.
-        </p>
+        <p class="subtitle">Sign in to your librarian account.</p>
 
         <?php if ($error !== ''): ?>
             <div class="error" role="alert">
@@ -145,7 +115,6 @@ $emailValue = htmlspecialchars(
         <?php endif; ?>
 
         <form method="POST" action="login.php">
-
             <input
                 type="hidden"
                 name="csrf_token"
@@ -153,9 +122,7 @@ $emailValue = htmlspecialchars(
             >
 
             <div class="form-group">
-
                 <label for="email">Email address</label>
-
                 <input
                     type="email"
                     id="email"
@@ -166,13 +133,10 @@ $emailValue = htmlspecialchars(
                     maxlength="254"
                     required
                 >
-
             </div>
 
             <div class="form-group">
-
                 <label for="password">Password</label>
-
                 <input
                     type="password"
                     id="password"
@@ -181,16 +145,10 @@ $emailValue = htmlspecialchars(
                     autocomplete="current-password"
                     required
                 >
-
             </div>
 
-            <button type="submit">
-                Sign In
-            </button>
-
+            <button type="submit">Sign In</button>
         </form>
-
     </main>
-
 </body>
 </html>
