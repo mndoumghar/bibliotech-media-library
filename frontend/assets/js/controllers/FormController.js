@@ -78,6 +78,19 @@ export class FormController {
         '</option>'
       )).join('');
     }
+
+    const dueDateInput = byId('loanDue');
+
+    if (dueDateInput) {
+      const dueDate = new Date();
+      dueDate.setDate(dueDate.getDate() + 14);
+
+      const localDueDate = new Date(
+        dueDate.getTime() - dueDate.getTimezoneOffset() * 60000
+      ).toISOString().slice(0, 10);
+
+      dueDateInput.value = localDueDate;
+    }
   }
 
   prepareBookForm(book = null) {
@@ -246,8 +259,7 @@ export class FormController {
 
     const payload = {
       member_id: Number(byId('loanMember').value),
-      book_id: Number(byId('loanBook').value),
-      expected_return_date: byId('loanDue').value
+      book_id: Number(byId('loanBook').value)
     };
 
     try {

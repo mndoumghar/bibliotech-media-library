@@ -62,29 +62,6 @@ try {
 
         $memberId = filter_var($payload['member_id'] ?? null, FILTER_VALIDATE_INT);
         $bookId = filter_var($payload['book_id'] ?? null, FILTER_VALIDATE_INT);
-        $dueDateValue = $payload['expected_return_date'] ?? null;
-
-        if ($memberId === false || $memberId < 1 || $bookId === false || $bookId < 1) {
-            $respond(['error' => 'Choose a valid member and book.'], 422);
-        }
-
-        if (!is_string($dueDateValue)) {
-            $respond(['error' => 'Choose a valid expected return date.'], 422);
-        }
-
-        $dueDate = DateTimeImmutable::createFromFormat('!Y-m-d', $dueDateValue);
-        $dateErrors = DateTimeImmutable::getLastErrors();
-        $today = new DateTimeImmutable('today');
-
-        if (
-            $dueDate === false ||
-            ($dateErrors !== false && ($dateErrors['warning_count'] > 0 || $dateErrors['error_count'] > 0)) ||
-            $dueDate->format('Y-m-d') !== $dueDateValue ||
-            $dueDate < $today
-        ) {
-            $respond(['error' => 'Expected return date must be today or a future date.'], 422);
-        }
-
         $pdo->beginTransaction();
 
         $memberStmt = $pdo->prepare('SELECT status FROM members WHERE id = :id FOR UPDATE');
@@ -122,14 +99,14 @@ try {
             $respond(['error' => 'No available copy of this book.'], 409);
         }
 
+        // The library uses a standard 14-calendar-day loan period.
         $insert = $pdo->prepare(
             'INSERT INTO loans (
                 loan_date, expected_return_date, actual_return_date, member_id, book_id
              )
-             VALUES (CURRENT_DATE(), :expected_return_date, NULL, :member_id, :book_id)'
+             VALUES (CURRENT_DATE(), DATE_ADD(CURRENT_DATE(), INTERVAL 14 DAY), NULL, :member_id, :book_id)'
         );
         $insert->execute([
-            'expected_return_date' => $dueDateValue,
             'member_id' => $memberId,
             'book_id' => $bookId
         ]);

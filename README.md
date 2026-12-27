@@ -7,7 +7,7 @@ A library-management web application built with PHP 8.3, PDO, MySQL 8.4, Docker 
 - Read books, members, categories, and loans from MySQL.
 - Manage books with database-backed Create, Read, Update, and Delete operations.
 - Manage members with database-backed Create, Read, Update, and Delete operations.
-- Create, return, list, and delete loans through the PHP API.
+- Create, return, list, and delete loans through the PHP API; the expected return date is calculated as 14 calendar days from the loan date.
 - Select multiple database categories when creating or editing a book.
 - Authenticate librarians with database-backed password verification, sessions, logout, and protected pages/API routes.
 - Use prepared PDO statements and server-side validation for data-changing operations.
@@ -111,7 +111,7 @@ index.php
 | `/backend/public/api/loans.php` | GET, POST, PUT, DELETE |
 | `/backend/public/api/library.php` | GET |
 
-README remove duplicate verification section## Authentication and request protection
+## Authentication and request protection
 
 - `login.php` verifies the stored password hash with `password_verify()` and creates a session.
 - `auth.php` centralizes session startup and page/API authorization checks.
