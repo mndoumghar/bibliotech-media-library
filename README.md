@@ -7,8 +7,10 @@ A library-management web application built with PHP 8.3, PDO, MySQL 8.4, Docker 
 - Read books, members, categories, and loans from MySQL.
 - Manage books with database-backed Create, Read, Update, and Delete operations.
 - Manage members with database-backed Create, Read, Update, and Delete operations.
-- Search the books and members tables.
-- Use prepared PDO statements and server-side input validation for the Books and Members APIs.
+- Create, return, list, and delete loans through the PHP API; the expected return date is calculated as 14 calendar days from the loan date.
+- Select multiple database categories when creating or editing a book.
+- Authenticate librarians with database-backed password verification, sessions, logout, and protected pages/API routes.
+- Use prepared PDO statements and server-side validation for data-changing operations.
 - Display member and loan relationships using the existing relational schema.
 
 ## Requirements
@@ -76,6 +78,7 @@ backend/
   public/api/
   bootstrap.php
 frontend/
+  index.php
   assets/
     js/
       common/
@@ -84,7 +87,6 @@ frontend/
       pages/
       services/
       store/
-  index.html
 database.sql
 compose.yml
 Dockerfile
@@ -106,19 +108,17 @@ index.php
 |---|---|
 | `/backend/public/api/books.php` | GET, POST, PUT, DELETE |
 | `/backend/public/api/member.php` | GET, POST, PUT, DELETE |
+| `/backend/public/api/loans.php` | GET, POST, PUT, DELETE |
 | `/backend/public/api/library.php` | GET |
+
+## Authentication and request protection
+
+- `login.php` verifies the stored password hash with `password_verify()` and creates a session.
+- `auth.php` centralizes session startup and page/API authorization checks.
+- `logout.php` accepts a CSRF-protected POST request and destroys the session.
+- The frontend and JSON APIs require an authenticated session. Mutating API requests also require the session CSRF token in the `X-CSRF-Token` header.
+- Book forms support selecting one or more existing categories. Category create/delete remains a local preview interaction because category CRUD is not one of the required B9 user stories.
 
 ## Verification
 
-Check PHP syntax inside the application container:
-
-```powershell
-docker compose exec app php -l backend/app/Repositories/MemberRepository.php
-docker compose exec app php -l backend/public/api/member.php
-```
-
-Manual API test outcomes are recorded in [docs/manual-test-log.md](docs/manual-test-log.md).
-
-## Remaining brief requirements
-
-The current UI still performs loan creation/return and category changes in browser memory rather than persisting those writes to MySQL. The login form verifies database credentials, but logout and full session protection of the application/API routes still need to be completed. These are not marked as completed in the manual test log.
+The new Loans and session-protection flows are implemented but still need local runtime testing in Docker. Check `docs/manual-test-log.md` before the demo; do not treat an implementation as tested until the manual checks pass.

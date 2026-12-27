@@ -15,6 +15,13 @@ $respond = static function (array $payload, int $status = 200): void {
     exit;
 };
 
+require_once dirname(__DIR__, 3) . '/auth.php';
+requireApiAuthentication();
+
+if (in_array($_SERVER['REQUEST_METHOD'] ?? 'GET', ['POST', 'PUT', 'DELETE'], true)) {
+    requireApiCsrf();
+}
+
 try {
     $pdo = require dirname(__DIR__, 2) . '/bootstrap.php';
     $repository = new App\Repositories\BookRepository($pdo);
@@ -29,6 +36,7 @@ try {
                 'isbn' => $book->getIsbn(),
                 'year' => $book->getPublicationYear(),
                 'categoryId' => $book->getCategoryId(),
+                'categoryIds' => $book->getCategoryIds(),
                 'category' => $book->getCategory(),
                 'copies' => $book->getNumberOfCopies(),
                 'borrowed' => $book->getBorrowedCount(),
@@ -135,20 +143,36 @@ try {
         ], 422);
     }
 
-    $categoryId = null;
-    $categoryValue = $payload['category_id'] ?? null;
+    $categoryValues = $payload['category_ids'] ?? null;
 
-    if ($categoryValue !== null && $categoryValue !== '') {
+    if ($categoryValues === null) {
+        $legacyCategoryId = $payload['category_id'] ?? null;
+        $categoryValues = ($legacyCategoryId === null || $legacyCategoryId === '')
+            ? []
+            : [$legacyCategoryId];
+    }
+
+    if (!is_array($categoryValues) || count($categoryValues) > 100) {
+        $respond(['error' => 'Choose one or more valid categories.'], 422);
+    }
+
+    $categoryIds = [];
+
+    foreach ($categoryValues as $categoryValue) {
         $categoryId = filter_var($categoryValue, FILTER_VALIDATE_INT);
 
         if ($categoryId === false || $categoryId < 1) {
-            $respond(['error' => 'Choose a valid category.'], 422);
+            $respond(['error' => 'Choose valid categories.'], 422);
         }
 
         if (!$repository->categoryExists($categoryId)) {
-            $respond(['error' => 'The selected category does not exist.'], 422);
+            $respond(['error' => 'One or more selected categories do not exist.'], 422);
         }
+
+        $categoryIds[] = $categoryId;
     }
+
+    $categoryIds = array_values(array_unique($categoryIds));
 
     if ($method === 'POST') {
         $book = new App\Models\Book(
@@ -159,7 +183,7 @@ try {
             $copies
         );
 
-        $id = $repository->create($book, $categoryId);
+        $id = $repository->create($book, $categoryIds);
 
         $respond([
             'data' => ['id' => $id],
@@ -188,7 +212,7 @@ try {
         $id
     );
 
-    $repository->update($book, $categoryId);
+    $repository->update($book, $categoryIds);
 
     $respond([
         'data' => ['id' => $id],

@@ -8,9 +8,16 @@ export class BookService {
       Accept: 'application/json'
     };
 
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
+
+    if (method !== 'GET' && csrfToken) {
+      headers['X-CSRF-Token'] = csrfToken;
+    }
+
     const options = {
       method,
-      headers
+      headers,
+      credentials: 'same-origin'
     };
 
     if (body !== undefined) {

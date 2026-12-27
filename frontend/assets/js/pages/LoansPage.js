@@ -27,9 +27,12 @@ export class LoansPage extends BasePage {
   renderRow(loan) {
     const member = this.store.getMember(loan.memberId);
     const book = this.store.getBook(loan.bookId);
-    const action = loan.status === 'Returned'
+    const returnAction = loan.status === 'Returned'
       ? '<span class="table-muted">Completed</span>'
-      : `<button class="return-button" type="button" data-action="return" data-kind="loan" data-id="${loan.id}">Mark returned</button>`;
+      : '<button class="return-button" type="button" data-action="return" data-kind="loan" data-id="' + loan.id + '">Mark returned</button>';
+    const action = returnAction +
+      ' <button class="filter-button" type="button" data-action="delete" data-kind="loan" data-id="' +
+      loan.id + '">Delete</button>';
 
     return `<tr>
       <td>${personCell(member)}</td>

@@ -60,6 +60,9 @@ export class LibraryStore {
       categoryId: book.categoryId === null || book.categoryId === undefined
         ? null
         : Number(book.categoryId),
+      categoryIds: Array.isArray(book.categoryIds)
+        ? book.categoryIds.map(Number)
+        : (book.categoryId ? [Number(book.categoryId)] : []),
       copies: Number(book.copies),
       borrowed: Number(book.borrowed || 0),
       available: Number(book.available)

@@ -33,12 +33,10 @@ final class LibraryRepository
                 b.publication_year AS year,
                 COALESCE(
                     (
-                        SELECT c2.label
+                        SELECT GROUP_CONCAT(c2.label ORDER BY c2.label SEPARATOR ', ')
                         FROM book_categories bc2
                         INNER JOIN categories c2 ON c2.id = bc2.category_id
                         WHERE bc2.book_id = b.id
-                        ORDER BY c2.label, c2.id
-                        LIMIT 1
                     ),
                     "Uncategorized"
                 ) AS category,
@@ -50,6 +48,11 @@ final class LibraryRepository
                     ORDER BY c2.label, c2.id
                     LIMIT 1
                 ) AS categoryId,
+                (
+                    SELECT GROUP_CONCAT(bc2.category_id ORDER BY bc2.category_id)
+                    FROM book_categories bc2
+                    WHERE bc2.book_id = b.id
+                ) AS categoryIds,
                 b.number_of_copies AS copies,
                 COUNT(DISTINCT CASE
                     WHEN l.actual_return_date IS NULL THEN l.id
@@ -66,7 +69,9 @@ final class LibraryRepository
             ORDER BY b.id DESC
         ';
 
-        $rows = $this->pdo->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute();
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
         return array_map(static fn(array $row): array => [
             'id' => (int) $row['id'],
@@ -78,6 +83,9 @@ final class LibraryRepository
                 : null,
             'year' => $row['year'] !== null ? (int) $row['year'] : null,
             'category' => $row['category'],
+            'categoryIds' => $row['categoryIds'] !== null
+                ? array_map('intval', explode(',', $row['categoryIds']))
+                : [],
             'copies' => (int) $row['copies'],
             'borrowed' => (int) $row['borrowed'],
             'available' => (int) $row['available']
@@ -102,7 +110,9 @@ final class LibraryRepository
             ORDER BY id DESC
         ";
 
-        $rows = $this->pdo->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute();
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
         return array_map(static fn(array $row): array => [
             ...$row,
@@ -124,7 +134,9 @@ final class LibraryRepository
             ORDER BY c.label
         ';
 
-        $rows = $this->pdo->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute();
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
         $colors = ['purple', 'blue', 'green', 'orange'];
 
         return array_map(static function (array $row) use ($colors): array {
@@ -162,7 +174,9 @@ final class LibraryRepository
             ORDER BY loan_date DESC, id DESC
         ";
 
-        $rows = $this->pdo->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute();
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
         return array_map(static fn(array $row): array => [
             ...$row,

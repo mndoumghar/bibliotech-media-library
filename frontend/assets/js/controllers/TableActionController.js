@@ -3,20 +3,24 @@ export class TableActionController {
     store,
     bookService,
     memberService,
+    loanService,
     toast,
     onChange,
     onBooksChanged,
     onMembersChanged,
+    onLoansChanged,
     onEditBook,
     onEditMember
   }) {
     this.store = store;
     this.bookService = bookService;
     this.memberService = memberService;
+    this.loanService = loanService;
     this.toast = toast;
     this.onChange = onChange;
     this.onBooksChanged = onBooksChanged;
     this.onMembersChanged = onMembersChanged;
+    this.onLoansChanged = onLoansChanged;
     this.onEditBook = onEditBook;
     this.onEditMember = onEditMember;
   }
@@ -33,9 +37,12 @@ export class TableActionController {
     const { action, kind } = button.dataset;
 
     if (kind === 'loan' && action === 'return') {
-      const result = this.store.returnLoan(id);
-      this.toast.show(result.message);
-      if (result.success) this.onChange();
+      void this.handleReturn(id);
+      return;
+    }
+
+    if (kind === 'loan' && action === 'delete') {
+      void this.handleDelete(kind, id);
       return;
     }
 
@@ -95,6 +102,22 @@ export class TableActionController {
       return;
     }
 
+    if (kind === 'loan') {
+      if (!window.confirm('Delete this loan record? This cannot be undone.')) {
+        return;
+      }
+
+      try {
+        await this.loanService.delete(id);
+        await this.onLoansChanged();
+        this.toast.show('Loan deleted from the database.');
+      } catch (error) {
+        this.toast.show(error.message || 'Could not delete this loan.');
+      }
+
+      return;
+    }
+
     if (!window.confirm('Remove ' + name + ' from this temporary preview?')) return;
 
     const result = this.store.removeRecord(kind, id);
@@ -103,10 +126,21 @@ export class TableActionController {
     if (result.success) this.onChange();
   }
 
+  async handleReturn(id) {
+    try {
+      await this.loanService.markReturned(id);
+      await this.onLoansChanged();
+      this.toast.show('Book return saved to the database.');
+    } catch (error) {
+      this.toast.show(error.message || 'Could not record this return.');
+    }
+  }
+
   getItem(kind, id) {
     if (kind === 'book') return this.store.getBook(id);
     if (kind === 'member') return this.store.getMember(id);
     if (kind === 'category') return this.store.getCategory(id);
+    if (kind === 'loan') return this.store.loans.find((loan) => loan.id === Number(id));
     return null;
   }
 }

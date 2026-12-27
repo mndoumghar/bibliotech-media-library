@@ -15,7 +15,8 @@ final class Book
         private ?int $id = null,
         private ?int $categoryId = null,
         private string $category = 'Uncategorized',
-        private int $borrowedCount = 0
+        private int $borrowedCount = 0,
+        private array $categoryIds = []
     ) {}
 
     public function getId(): ?int
@@ -56,6 +57,11 @@ final class Book
     public function getCategory(): string
     {
         return $this->category;
+    }
+
+    public function getCategoryIds(): array
+    {
+        return $this->categoryIds;
     }
 
     public function getBorrowedCount(): int

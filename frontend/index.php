@@ -1,8 +1,31 @@
+<?php
+
+declare(strict_types=1);
+
+require_once dirname(__DIR__) . '/auth.php';
+requirePageAuthentication();
+
+$_SESSION['csrf_token'] ??= bin2hex(random_bytes(32));
+
+$userName = htmlspecialchars((string) ($_SESSION['user_name'] ?? 'Librarian'), ENT_QUOTES, 'UTF-8');
+$userRole = htmlspecialchars(ucfirst((string) ($_SESSION['user_role'] ?? 'librarian')), ENT_QUOTES, 'UTF-8');
+
+$initials = '';
+foreach (preg_split('/\\s+/', trim((string) ($_SESSION['user_name'] ?? 'L'))) as $part) {
+    if ($part !== '') {
+        $initials .= strtoupper(substr($part, 0, 1));
+    }
+}
+$userInitials = htmlspecialchars(substr($initials, 0, 2) ?: 'L', ENT_QUOTES, 'UTF-8');
+$csrfToken = htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8');
+
+?>
 <!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="<?= $csrfToken ?>">
   <meta name="theme-color" content="#1f2937">
   <title>BiblioTech · Library workspace</title>
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
@@ -39,8 +62,8 @@
 
         <div class="sidebar-caption sidebar-caption-spaced">ACCOUNT</div>
         <div class="sidebar-account">
-          <div class="account-avatar">LM</div>
-          <div class="account-copy"><strong>Library Manager</strong><span>Demo workspace</span></div>
+          <div class="account-avatar"><?= $userInitials ?></div>
+          <div class="account-copy"><strong><?= $userName ?></strong><span><?= $userRole ?></span></div>
           <span class="account-status" title="Preview mode"></span>
         </div>
         <div class="sidebar-bottom-note">BiblioTech <span>·</span> UI preview</div>
@@ -56,12 +79,16 @@
         <div class="topbar-right">
           <span class="preview-pill" id="connectionStatus"><span></span> Connecting to MySQL</span>
           <button class="topbar-icon" type="button" aria-label="Notifications" id="notificationButton"><svg viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"></path></svg><i></i></button>
-          <div class="topbar-user"><div class="account-avatar top-avatar">LM</div><div><strong>Library Manager</strong><small>Administrator</small></div><svg class="chevron" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"></path></svg></div>
+          <div class="topbar-user"><div class="account-avatar top-avatar"><?= $userInitials ?></div><div><strong><?= $userName ?></strong><small><?= $userRole ?></small></div></div>
+          <form method="POST" action="/logout.php" class="ms-2">
+            <input type="hidden" name="csrf_token" value="<?= $csrfToken ?>">
+            <button class="btn btn-light btn-sm" type="submit">Sign out</button>
+          </form>
         </div>
       </header>
 
       <div class="page-container">
-        <div class="preview-alert" role="status"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01"></path></svg><span><strong>Database-backed catalog:</strong> Books, members, categories and loans load from MySQL. Book and member changes are saved to MySQL. Category and loan form changes are still temporary.</span><button type="button" class="alert-close" aria-label="Dismiss" id="dismissAlert">×</button></div>
+        <div class="preview-alert" role="status"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01"></path></svg><span><strong>Database-backed catalog:</strong> Books, members, categories and loans load from MySQL. Book, member and loan changes are saved to MySQL. Category management remains a local preview.</span><button type="button" class="alert-close" aria-label="Dismiss" id="dismissAlert">×</button></div>
 
         <!-- DASHBOARD -->
         <section class="page-view active" data-page="dashboard">
@@ -110,7 +137,7 @@
         <section class="page-view" data-page="loans">
           <div class="page-heading"><div><div class="eyebrow">CIRCULATION</div><h1>Loans</h1><p>Track borrowed books, due dates and returns.</p></div><div class="heading-actions"><button class="btn btn-volt" type="button" data-open-modal="loanModal"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"></path></svg> New loan</button></div></div>
           <div class="loan-summary-row"><div class="loan-summary-card"><span class="loan-summary-icon summary-blue"><svg viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"></path></svg></span><div><strong id="loanActiveSummary">3</strong><span>Active loans</span></div></div><div class="loan-summary-card"><span class="loan-summary-icon summary-orange"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg></span><div><strong id="loanOverdueSummary">1</strong><span>Overdue</span></div></div><div class="loan-summary-card"><span class="loan-summary-icon summary-green"><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"></path></svg></span><div><strong id="loanReturnedSummary">3</strong><span>Returned</span></div></div></div>
-          <article class="panel-card"><div class="table-toolbar"><div><h2>Loan register</h2><p>All borrowing records in this preview</p></div><div class="toolbar-controls"><div class="search-box"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg><input id="loansSearch" type="search" placeholder="Search loans..." aria-label="Search loans"></div><button type="button" class="filter-button" id="loansReset">Reset</button></div></div><div class="table-responsive"><table class="table volt-table align-middle mb-0"><thead><tr><th>MEMBER</th><th>BOOK</th><th>LOAN DATE</th><th>DUE DATE</th><th>RETURNED</th><th>STATUS</th><th class="text-end">ACTION</th></tr></thead><tbody id="loansTableBody"></tbody></table></div><div class="table-foot"><span id="loansVisibleLabel">Loading loans...</span><span id="loansSourceLabel">Loading from MySQL...</span></div></article>
+          <article class="panel-card"><div class="table-toolbar"><div><h2>Loan register</h2><p>All borrowing records from the database</p></div><div class="toolbar-controls"><div class="search-box"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg><input id="loansSearch" type="search" placeholder="Search loans..." aria-label="Search loans"></div><button type="button" class="filter-button" id="loansReset">Reset</button></div></div><div class="table-responsive"><table class="table volt-table align-middle mb-0"><thead><tr><th>MEMBER</th><th>BOOK</th><th>LOAN DATE</th><th>DUE DATE</th><th>RETURNED</th><th>STATUS</th><th class="text-end">ACTION</th></tr></thead><tbody id="loansTableBody"></tbody></table></div><div class="table-foot"><span id="loansVisibleLabel">Loading loans...</span><span id="loansSourceLabel">Loading from MySQL...</span></div></article>
         </section>
 
         <footer class="page-footer"><span>© 2026 <strong>BiblioTech</strong> · Media Library Management</span><span>Frontend preview built with Volt UI and Bootstrap 5</span></footer>
@@ -125,18 +152,18 @@
   <div class="col-md-6"><label class="form-label" for="bookIsbn">ISBN</label><input class="form-control" id="bookIsbn" required maxlength="20" placeholder="9780132350884"></div>
   <div class="col-md-6"><label class="form-label" for="bookYear">Publication year</label><input class="form-control" id="bookYear" type="number" min="1" max="9999" placeholder="2024"></div>
   <div class="col-md-6"><label class="form-label" for="bookCopies">Total copies</label><input class="form-control" id="bookCopies" type="number" min="1" max="65535" value="1" required></div>
-  <div class="col-md-6"><label class="form-label" for="bookCategory">Category</label><select class="form-select" id="bookCategory"></select></div>
-  <div class="col-12"><p class="form-hint mb-0">Available copies are calculated from active database loans.</p></div>
+  <div class="col-md-6"><label class="form-label" for="bookCategory">Category</label><select class="form-select" id="bookCategory" multiple size="4" aria-describedby="bookCategoryHelp"></select></div>
+  <div class="col-12"><p class="form-hint mb-0" id="bookCategoryHelp">Select one or more categories. Available copies are calculated from active database loans.</p></div>
 </div></div><div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button class="btn btn-volt" id="bookSubmitButton" type="submit">Create book</button></div></form></div></div></div>
 
   <!-- MEMBER MODAL -->
   <div class="modal fade" id="memberModal" tabindex="-1" aria-labelledby="memberModalLabel" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content volt-modal"><div class="modal-header"><div><div class="eyebrow">PEOPLE</div><h2 class="modal-title" id="memberModalLabel">Add a member</h2></div><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div><form id="memberForm"><div class="modal-body"><div class="row g-3"><div class="col-sm-6"><label class="form-label" for="memberFirst">First name</label><input class="form-control" id="memberFirst" required maxlength="80"></div><div class="col-sm-6"><label class="form-label" for="memberLast">Last name</label><input class="form-control" id="memberLast" required maxlength="80"></div><div class="col-12"><label class="form-label" for="memberEmail">Email</label><input class="form-control" id="memberEmail" type="email" required maxlength="254"></div><div class="col-12"><label class="form-label" for="memberPhone">Phone</label><input class="form-control" id="memberPhone" maxlength="30" placeholder="+212 ..."></div><div class="col-12"><label class="form-label" for="memberStatus">Status</label><select class="form-select" id="memberStatus" required><option value="active">Active</option><option value="suspended">Suspended</option></select></div></div></div><div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button class="btn btn-volt" id="memberSubmitButton" type="submit">Create member</button></div></form></div></div></div>
 
   <!-- CATEGORY MODAL -->
-  <div class="modal fade" id="categoryModal" tabindex="-1" aria-labelledby="categoryModalLabel" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content volt-modal"><div class="modal-header"><div><div class="eyebrow">ORGANIZATION</div><h2 class="modal-title" id="categoryModalLabel">Add a category</h2></div><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div><form id="categoryForm"><div class="modal-body"><div class="mb-3"><label class="form-label" for="categoryLabel">Label</label><input class="form-control" id="categoryLabel" required maxlength="80"></div><div><label class="form-label" for="categoryDescription">Description</label><textarea class="form-control" id="categoryDescription" rows="3" maxlength="255"></textarea></div></div><div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button class="btn btn-volt" type="submit">Add to preview</button></div></form></div></div></div>
+  <div class="modal fade" id="categoryModal" tabindex="-1" aria-labelledby="categoryModalLabel" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content volt-modal"><div class="modal-header"><div><div class="eyebrow">ORGANIZATION</div><h2 class="modal-title" id="categoryModalLabel">Add a category</h2></div><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div><form id="categoryForm"><div class="modal-body"><div class="mb-3"><label class="form-label" for="categoryLabel">Label</label><input class="form-control" id="categoryLabel" required maxlength="80"></div><div><label class="form-label" for="categoryDescription">Description</label><textarea class="form-control" id="categoryDescription" rows="3" maxlength="255"></textarea></div></div><div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button class="btn btn-volt" type="submit">Add category</button></div></form></div></div></div>
 
   <!-- LOAN MODAL -->
-  <div class="modal fade" id="loanModal" tabindex="-1" aria-labelledby="loanModalLabel" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content volt-modal"><div class="modal-header"><div><div class="eyebrow">CIRCULATION</div><h2 class="modal-title" id="loanModalLabel">Create a loan</h2></div><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div><form id="loanForm"><div class="modal-body"><div class="mb-3"><label class="form-label" for="loanMember">Member</label><select class="form-select" id="loanMember" required></select></div><div class="mb-3"><label class="form-label" for="loanBook">Book</label><select class="form-select" id="loanBook" required></select></div><div><label class="form-label" for="loanDue">Expected return date</label><input class="form-control" id="loanDue" type="date" required></div><p class="form-hint mt-3 mb-0">Demo only: this creates a temporary row in the current browser session.</p></div><div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button class="btn btn-volt" type="submit">Create loan</button></div></form></div></div></div>
+  <div class="modal fade" id="loanModal" tabindex="-1" aria-labelledby="loanModalLabel" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content volt-modal"><div class="modal-header"><div><div class="eyebrow">CIRCULATION</div><h2 class="modal-title" id="loanModalLabel">Create a loan</h2></div><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div><form id="loanForm"><div class="modal-body"><div class="mb-3"><label class="form-label" for="loanMember">Member</label><select class="form-select" id="loanMember" required></select></div><div class="mb-3"><label class="form-label" for="loanBook">Book</label><select class="form-select" id="loanBook" required></select></div><div><label class="form-label" for="loanDue">Expected return date</label><input class="form-control" id="loanDue" type="date" readonly></div><p class="form-hint mt-3 mb-0">The expected return date is calculated as 14 days from the loan date. Available copies are checked before saving.</p></div><div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button class="btn btn-volt" type="submit">Create loan</button></div></form></div></div></div>
 
   <div class="toast-container position-fixed bottom-0 end-0 p-3"><div id="demoToast" class="toast border-0 shadow" role="status" aria-live="polite" aria-atomic="true"><div class="d-flex"><div class="toast-body" id="toastMessage">Updated in preview.</div><button type="button" class="btn-close me-3 m-auto" data-bs-dismiss="toast" aria-label="Close"></button></div></div></div>
 
