@@ -24,50 +24,44 @@ final class LibraryRepository
 
     private function findBooks(): array
     {
-        $sql = '
+        $sql = "
             SELECT
                 b.id,
                 b.title,
                 b.author,
                 b.isbn,
                 b.publication_year AS year,
+
                 COALESCE(
-                    (
-                        SELECT GROUP_CONCAT(c2.label ORDER BY c2.label SEPARATOR ', ')
-                        FROM book_categories bc2
-                        INNER JOIN categories c2 ON c2.id = bc2.category_id
-                        WHERE bc2.book_id = b.id
-                    ),
-                    "Uncategorized"
+                    GROUP_CONCAT(DISTINCT c.label ORDER BY c.label SEPARATOR ', '),
+                    'Uncategorized'
                 ) AS category,
-                (
-                    SELECT bc2.category_id
-                    FROM book_categories bc2
-                    INNER JOIN categories c2 ON c2.id = bc2.category_id
-                    WHERE bc2.book_id = b.id
-                    ORDER BY c2.label, c2.id
-                    LIMIT 1
-                ) AS categoryId,
-                (
-                    SELECT GROUP_CONCAT(bc2.category_id ORDER BY bc2.category_id)
-                    FROM book_categories bc2
-                    WHERE bc2.book_id = b.id
-                ) AS categoryIds,
+
+                MIN(bc.category_id) AS categoryId,
+                GROUP_CONCAT(DISTINCT bc.category_id ORDER BY bc.category_id) AS categoryIds,
+
                 b.number_of_copies AS copies,
+
                 COUNT(DISTINCT CASE
                     WHEN l.actual_return_date IS NULL THEN l.id
                 END) AS borrowed,
+
                 GREATEST(
                     b.number_of_copies - COUNT(DISTINCT CASE
                         WHEN l.actual_return_date IS NULL THEN l.id
                     END),
                     0
                 ) AS available
+
             FROM books b
+
+            LEFT JOIN book_categories bc ON bc.book_id = b.id
+            LEFT JOIN categories c ON c.id = bc.category_id
             LEFT JOIN loans l ON l.book_id = b.id
+
             GROUP BY b.id
             ORDER BY b.id DESC
-        ';
+        ";
 
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute();

@@ -12,40 +12,33 @@ use Throwable;
 
 final class BookRepository
 {
-    private const SELECT_BOOKS = '
-        SELECT
-            b.id,
-            b.title,
-            b.author,
-            b.isbn,
-            b.publication_year,
-            b.number_of_copies,
-            selected_category.category_id,
-            COALESCE(selected_category.category, \'Uncategorized\') AS category,
-            selected_category.category_ids,
-            COALESCE(loan_totals.borrowed, 0) AS borrowed
-        FROM books AS b
-        LEFT JOIN (
-            SELECT
-                bc.book_id,
-                MIN(bc.category_id) AS category_id,
-                GROUP_CONCAT(bc.category_id ORDER BY bc.category_id) AS category_ids,
-                GROUP_CONCAT(c.label ORDER BY c.label SEPARATOR ', ') AS category
-            FROM book_categories AS bc
-            INNER JOIN categories AS c ON c.id = bc.category_id
-            GROUP BY bc.book_id
-        ) AS selected_category
-            ON selected_category.book_id = b.id
-        LEFT JOIN (
-            SELECT
-                book_id,
-                COUNT(*) AS borrowed
-            FROM loans
-            WHERE actual_return_date IS NULL
-            GROUP BY book_id
-        ) AS loan_totals
-            ON loan_totals.book_id = b.id
-    ';
+    private const SELECT_BOOKS = "
+    SELECT
+        b.id,
+        b.title,
+        b.author,
+        b.isbn,
+        b.publication_year,
+        b.number_of_copies,
+
+        MIN(bc.category_id) AS category_id,
+
+        COALESCE(
+            GROUP_CONCAT(DISTINCT c.label SEPARATOR ', '),
+            'Uncategorized'
+        ) AS category,
+
+        GROUP_CONCAT(DISTINCT bc.category_id) AS category_ids,
+
+        COUNT(DISTINCT CASE
+            WHEN l.actual_return_date IS NULL THEN l.id
+        END) AS borrowed
+        
+        FROM books b
+        LEFT JOIN book_categories bc ON bc.book_id = b.id
+        LEFT JOIN categories c ON c.id = bc.category_id
+        LEFT JOIN loans l ON l.book_id = b.id
+    ";
 
     public function __construct(
         private PDO $pdo
@@ -54,7 +47,7 @@ final class BookRepository
     public function findAll(): array
     {
         $stmt = $this->pdo->prepare(
-            self::SELECT_BOOKS . ' ORDER BY b.id DESC'
+           self::SELECT_BOOKS . ' GROUP BY b.id ORDER BY b.id DESC'
         );
         $stmt->execute();
 
@@ -67,7 +60,7 @@ final class BookRepository
     public function findById(int $id): ?Book
     {
         $stmt = $this->pdo->prepare(
-            self::SELECT_BOOKS . ' WHERE b.id = :id'
+            self::SELECT_BOOKS . ' WHERE b.id = :id GROUP BY b.id'
         );
 
         $stmt->execute(['id' => $id]);
