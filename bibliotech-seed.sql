@@ -2,13 +2,19 @@
 START TRANSACTION;
 
 
-INSERT IGNORE INTO users (full_name, email, password_hash, role)
+-- Local demonstration account. The password is documented in README.md.
+-- Re-running this seed resets this demo account to the documented demo password.
+INSERT INTO users (full_name, email, password_hash, role)
 VALUES (
     'Demo Librarian',
     'admin@bibliotech.test',
-    '$2y$12$S48O9OLoXaO.Pnw/D5ebSOe8DROA0yE/TTo6hJFL5Br7DXI044F3e',
+    '$2y$12$Lsc5DcIpqsdMSaT62Dtu1eBXBZEg0b1GZ0VgrubA6KfkzAui8dpn6',
     'librarian'
-);
+)
+ON DUPLICATE KEY UPDATE
+    full_name = 'Demo Librarian',
+    password_hash = '$2y$12$Lsc5DcIpqsdMSaT62Dtu1eBXBZEg0b1GZ0VgrubA6KfkzAui8dpn6',
+    role = 'librarian';
 
 INSERT IGNORE INTO categories (label, description) VALUES
 ('Programming', 'Books about programming languages and software development.'),
